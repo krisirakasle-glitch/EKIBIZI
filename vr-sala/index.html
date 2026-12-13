@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ekibizi VR: turno en la sala técnica</title>
+<style>
+:root{--panel:#fffdf7;--ink:#14302b;--muted:#4f625c;--line:#dcd5c3;--teal:#1f6e63;--amber:#e39b2f;--bad:#9b2c1f;--badbg:#f8ddd8;--okbg:#dcefe8}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#14302b;overflow:hidden;font:16px/1.45 Arial,Helvetica,sans-serif;color:var(--ink)}
+canvas{display:block;touch-action:none}
+.modal{position:fixed;inset:0;background:rgba(10,20,18,.72);display:grid;place-items:center;padding:16px;z-index:5}
+.modal[hidden]{display:none}
+.box{background:var(--panel);border-radius:14px;padding:24px;width:min(600px,100%);max-height:calc(100% - 20px);overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+h1,h2{margin:0 0 8px;line-height:1.15}
+h1{font-size:28px}
+.eb{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#a35f00}
+.legend{display:grid;gap:6px;background:#f1ede0;border-radius:8px;padding:10px 12px;margin:12px 0;font-size:15px}
+label{font-weight:700;font-size:15px}
+input{width:100%;font:17px Arial,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-top:4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+button{font:700 16px Arial,sans-serif;border:0;border-radius:10px;min-height:48px;padding:0 18px;cursor:pointer}
+.primary{background:var(--teal);color:#f6f3ea}.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+#xrnote{font-size:14px;color:var(--muted);margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
+pre{white-space:pre-wrap;font:13px/1.4 monospace;background:#f1ede0;padding:10px;border-radius:8px;max-height:160px;overflow:auto;user-select:text}
+.big{font-size:46px;font-weight:700;color:var(--teal)}
+#deskhelp{position:fixed;right:12px;bottom:12px;background:rgba(255,253,247,.92);border-radius:10px;padding:8px 12px;font-size:13px;max-width:280px;z-index:3}
+#deskhelp[hidden]{display:none}
+</style>
+<script src="three.min.js"></script>
+<script>if(!window.THREE)document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
+</head><body>
+<div class="modal" id="startM"><div class="box">
+  <div class="eb">Ekibizi · Realidad virtual</div>
+  <h1>Turno en la sala técnica</h1>
+  <p>Hospital San Juan de Dios, Lunsar. El controlador ha enviado alarmas y la sala de baterías está a <b>31 °C y subiendo</b>. Completa las <b>8 misiones</b>: entra con seguridad, revisa alarmas, climatización, baterías e inversores, cambia un fusible de continua con las reglas de oro y envía el registro a Euskadi.</p>
+  <div class="legend">
+    <span><b>Moverte:</b> apunta con el mando a un círculo del suelo y pulsa el gatillo.</span>
+    <span><b>Usar o coger:</b> apunta al objeto y pulsa el gatillo. Para limpiar filtros y rejillas, mantenlo pulsado.</span>
+    <span><b>Girar:</b> joystick a izquierda o derecha (o gira tú).</span>
+    <span><b>Misión, temperatura y puntos:</b> mira tu muñeca izquierda.</span>
+    <span><b>En el ordenador o el móvil:</b> arrastra para mirar y toca o haz clic para moverte o usar.</span>
+  </div>
+  <p style="font-size:14px">Fallo de seguridad: −10 puntos. Respuesta incorrecta: −5 puntos.</p>
+  <label for="who">Nombre o grupo</label>
+  <input id="who" type="text" placeholder="Por ejemplo: Ane" autocomplete="off">
+  <div class="row"><button class="primary" id="vrBtn" disabled>Entrar en realidad virtual</button><button class="ghost" id="deskBtn">Jugar sin gafas (ordenador o móvil)</button></div>
+  <div id="xrnote">Comprobando si este navegador admite realidad virtual…</div>
+  <div id="rank0"></div>
+</div></div>
+<div class="modal" id="endM" hidden><div class="box" id="endBox"></div></div>
+<div id="deskhelp" hidden>Arrastra (ratón o dedo) para mirar · toca un círculo para moverte · toca un objeto para usarlo · mantén pulsado sobre un módulo para limpiarlo</div>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+if(!window.THREE){$('xrnote').textContent='No se ha podido cargar three.js. Comprueba que three.min.js está junto a este archivo.';return}
+// ---------------- Datos ----------------
+const Q={
+ acceso:{t:'Aviso de la puerta',p:'«Sala técnica: riesgo eléctrico y baterías.» ¿Quién puede entrar?',o:[['Solo personal autorizado y formado, con el EPI y avisando antes.',1],['Cualquier trabajador del hospital que necesite algo de la sala.',0],['Cualquiera, si la puerta está abierta.',0]],ok:'Solo personal autorizado: dentro hay tensión continua de baterías que no se puede cortar del todo.',bad:'La sala es de acceso restringido: solo personal autorizado, con EPI y avisando.'},
+ litio:{t:'Si arde una batería',p:'Ves humo saliendo de un armario de baterías de litio. ¿Qué haces?',o:[['Lo apago con agua del grifo.',0],['Salgo, cierro la puerta, doy la alarma y llamo a bomberos. El CO₂ solo sirve para un conato en un equipo eléctrico.',1],['Abro el armario para ver qué pasa.',0]],ok:'Un incendio de litio puede reavivarse y desprende gases tóxicos: lo primero es salir y avisar.',bad:'Con baterías de litio no se arriesga: se sale, se cierra, se da la alarma y se llama a bomberos.'},
+ prioridad:{t:'Tres alarmas',p:'Temperatura de sala 31 °C y subiendo · Inversor FV 2: aviso de temperatura · Fusible fundido en la salida 3 de las barras.',o:[['Reinicio todo el sistema para borrar las alarmas.',0],['Empiezo por la temperatura: afecta a baterías e inversores y va a peor.',1],['Si el hospital tiene luz, no hago nada.',0]],ok:'Primero lo que empeora con el tiempo y afecta a todo: la temperatura.',bad:'Reiniciar borra la información y no arregla nada. Se empieza por lo que empeora: la temperatura.'},
+ calor:{t:'¿Por qué menos de 30 °C?',p:'El aire acondicionado vuelve a enfriar la sala.',o:[['Porque si no, el aire acondicionado consume más.',0],['Por comodidad del técnico.',0],['Porque con calor las baterías de litio envejecen mucho más rápido y el BMS limita su potencia.',1]],ok:'El calor acorta la vida de las baterías y puede dejar sin reserva a los servicios vitales.',bad:'La temperatura importa por las baterías: con calor envejecen antes y el BMS limita la potencia.'},
+ herramienta:{t:'Tapa del borne',p:'Falta la tapa de un borne de batería. ¿Con qué la colocas?',o:[['Con llave aislada de 1000 V, guantes aislantes y sin reloj ni anillos.',1],['Con una llave normal, con cuidado de no tocar el otro borne.',0],['Con la mano, que es solo una tapa.',0]],ok:'La batería siempre tiene tensión: herramienta aislada y nada metálico en las manos.',bad:'Una llave normal puede cortocircuitar los bornes: miles de amperios en un instante.'},
+ tension:{t:'Código del inversor 2',p:'Pantalla: «Temperatura alta – potencia reducida». Para revisarlo apagas el inversor. ¿Siguen en tensión los cables que llegan de los módulos?',o:[['No: al apagar el inversor ya no hay tensión.',0],['Solo si llueve.',0],['Sí: mientras haya luz, los módulos generan tensión.',1]],ok:'El inversor apagado no quita la tensión de los módulos: hay que abrir el seccionador y tratarlos como en tensión.',bad:'Los módulos generan tensión siempre que hay luz, aunque el inversor esté apagado.'},
+ fases:{t:'Desequilibrio de fases',p:'Corrientes: L1 52 A · L2 18 A · L3 20 A.',o:[['Lo anoto y aviso a Euskadi para repartir cargas entre fases. No muevo circuitos sin permiso.',1],['Desconecto L1 para que se equilibre.',0],['Es normal: no hace falta anotarlo.',0]],ok:'Un desequilibrio grande sobrecarga un inversor-cargador. Se planifica el reparto con Euskadi.',bad:'Desconectar una fase deja sin luz parte del hospital. Se anota y se planifica con Euskadi.'},
+ calibre:{t:'Fusible de repuesto',p:'El fusible fundido es de 125 A para continua. En la caja hay uno de 125 A, otro de 200 A y un trozo de cable.',o:[['El de 200 A, para que no se vuelva a fundir.',0],['El de 125 A para continua, el mismo calibre.',1],['Hago un puente con el cable hasta que llegue el repuesto.',0]],ok:'Mismo calibre y para continua. Si se vuelve a fundir, hay que buscar la causa.',bad:'Un fusible mayor o un puente dejan el cable sin protección: riesgo de incendio.'},
+ diferencial:{t:'Botón de test',p:'Pulsas el botón de test de un diferencial del cuadro general.',o:[['Debe saltar. Si no salta, el diferencial no protege y hay que cambiarlo.',1],['No debe pasar nada.',0],['Solo se prueba cuando hay una avería.',0]],ok:'La prueba mensual comprueba que protege a las personas.',bad:'Al pulsar test el diferencial debe saltar. Se prueba cada mes.'}
+};
+const MIS=[
+ {t:'Antes de entrar',s:['Lee el aviso de la puerta','Avisa al técnico de Euskadi desde la tablet','Quítate el reloj y el anillo (bandeja)','Ponte guantes aislantes, gafas y calzado de seguridad','Revisa los extintores de la sala']},
+ {t:'Controlador y alarmas',s:['Lee las alarmas en el controlador','Responde: ¿por dónde empiezas?']},
+ {t:'Climatización',s:['Limpia el filtro del aire acondicionado (mantén el gatillo)','Comprueba que la sala baja de 30 °C']},
+ {t:'Baterías LiFePO₄',s:['Revisa el BMS de los 4 armarios','Coloca la tapa del borne que falta']},
+ {t:'Inversores fotovoltaicos',s:['Limpia las rejillas de los 3 inversores (mantén el gatillo)','Lee el código del inversor 2']},
+ {t:'Inversores-cargadores',s:['Revisa los 3 inversores-cargadores','Responde: ¿qué haces con las fases?']},
+ {t:'Fusible de las barras de continua',s:['Corte: abre el interruptor de baterías','Bloqueo: candado y etiqueta','Verifica la ausencia de tensión en las barras','Protege el lado de la batería con la pantalla aislante','Cambia el fusible fundido','Retira el candado y cierra el interruptor']},
+ {t:'Cuadro general y registro',s:['Prueba los diferenciales con el botón de test','Cierra el cuadro y revisa la señal de riesgo','Envía el registro desde el controlador']}
+];
+const REACH=2.5;
+const S={who:'',run:false,vr:false,t0:0,score:100,errors:[],wrong:[],mi:0,si:0,clock:0,temp:31,acDone:false,acClean:0,hotFail:false,
+  lv:0,spot:'c0',busy:0,aviso:false,joyas:false,epi:{guantes:false,gafas:false,botas:false},doorFail:false,
+  bms:new Set(),tapa:false,grill:[0,0,0],codigo:false,ivbSeen:new Set(),cut:false,lock:false,verif:false,prot:false,fuse:false,closed:false,
+  diff:false,cuadroCerrado:false,logged:false,touchFail:false,done:false,hooked:false};
+const isStep=(m,s)=>S.mi===m&&S.si===s;
+const LY=0,LZ=0;
+// ---------------- Render ----------------
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');
+document.body.appendChild(renderer.domElement);
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#2a3134');
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,0.05,100);
+const rig=new THREE.Group();rig.add(camera);scene.add(rig);camera.position.set(0,1.6,0);
+rig.position.set(-4.6,0,-1.4);
+const hemi=new THREE.HemisphereLight('#ffffff','#7d8480',0.85);scene.add(hemi);
+const top=new THREE.DirectionalLight('#fff8ea',1.5);top.position.set(8.5,3.05,1.2);top.target.position.set(8.5,0,-1.6);scene.add(top);scene.add(top.target);
+top.castShadow=true;top.shadow.mapSize.set(2048,1024);Object.assign(top.shadow.camera,{left:-16,right:16,top:4.5,bottom:-4.5,near:.01,far:6});top.shadow.bias=-.0005;top.shadow.normalBias=.02;
+// entorno interior para reflejos: techo con paneles luminosos y paredes claras
+{const es=new THREE.Scene();const room=new THREE.Mesh(new THREE.BoxGeometry(30,3.2,6.4),new THREE.MeshBasicMaterial({color:new THREE.Color('#bdbdb6').convertSRGBToLinear(),side:THREE.BackSide}));room.position.set(8.5,1.6,0);es.add(room);
+ for(let x=-4.5;x<23;x+=3){const l=new THREE.Mesh(new THREE.BoxGeometry(1.2,.05,.6),new THREE.MeshBasicMaterial({color:new THREE.Color(5,5,4.6)}));l.position.set(x,3.1,-.6);es.add(l)}
+ const fl=new THREE.Mesh(new THREE.PlaneGeometry(30,6.4),new THREE.MeshBasicMaterial({color:new THREE.Color('#5d625f').convertSRGBToLinear()}));fl.rotation.x=-Math.PI/2;fl.position.set(8.5,.01,0);es.add(fl);
+ const pm=new THREE.PMREMGenerator(renderer);const ec=new THREE.CubeCamera(.1,50,new THREE.WebGLCubeRenderTarget(128));scene.environment=pm.fromScene(es,.03).texture;pm.dispose()}
+// texturas de lienzo
+function ctex(w,h,fn,rx,ry){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);if(rx){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry)}t.anisotropy=4;return t}
+function noise(x,w,h,n,cols,a){for(let i=0;i<n;i++){x.fillStyle=cols[i%cols.length];x.globalAlpha=a*Math.random();const r=Math.random()*3+1;x.fillRect(Math.random()*w,Math.random()*h,r,r)}x.globalAlpha=1}
+function mergeGeos(list){let pos=[],nor=[],uv=[];for(const [g,m] of list){const q=(g.index?g.toNonIndexed():g.clone());q.applyMatrix4(m);const P=q.attributes.position.array,N=q.attributes.normal.array;for(let i=0;i<P.length;i++){pos.push(P[i]);nor.push(N[i])}
+    const U=q.attributes.uv?q.attributes.uv.array:null;const n=P.length/3;for(let i=0;i<n;i++){uv.push(U?U[2*i]:0,U?U[2*i+1]:0)}}
+  const r=new THREE.BufferGeometry();r.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));r.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));r.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));return r}
+// gestión de color: los hex se escriben en sRGB y se pasan a lineal una sola vez
+let BUILT=false;
+function lin(m){if(!m||m.userData.lin)return m;m.userData.lin=true;if(m.color&&!m.isShaderMaterial)m.color.convertSRGBToLinear();if(m.emissive)m.emissive.convertSRGBToLinear();if(m.map)m.map.encoding=THREE.sRGBEncoding;m.needsUpdate=true;return m}
+const METAL=new Set(['#9aa1a5','#c0c4c6','#c9ced1','#c3c8cc','#a7adb1','#8a8f93','#7c8480','#6f7377','#5f6366','#8d979e','#7d878e','#444']);
+const mtx=(x,y,z,rx,ry,rz,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)),new THREE.Vector3(sx||1,sy||1,sz||1));
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+
+const MC={};const M=(c,o)=>{const k=c+JSON.stringify(o||{});if(MC[k])return MC[k];const base=METAL.has(c)?{roughness:.38,metalness:.75}:{roughness:.82,metalness:0};const m=new THREE.MeshStandardMaterial(Object.assign({color:c},base,o||{}));if(BUILT)lin(m);return MC[k]=m};
+function box(w,h,d,m,x,y,z,p){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),typeof m==='string'?M(m):m);b.position.set(x,y,z);(p||scene).add(b);return b}
+function cyl(r,h,m,x,y,z,p){const c=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,12),typeof m==='string'?M(m):m);c.position.set(x,y,z);(p||scene).add(c);return c}
+function grp(x,y,z,p){const g=new THREE.Group();g.position.set(x,y,z);(p||scene).add(g);return g}
+// barra entre dos puntos
+function bar(a,b,r,m,p){const d=new THREE.Vector3().subVectors(b,a),L=d.length();const c=cyl(r,L,m,0,0,0,p);c.position.copy(a).addScaledVector(d,.5);c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return c}
+function uiMat(o){const m=new THREE.MeshBasicMaterial(o);m.toneMapped=false;if(m.map)m.map.encoding=THREE.sRGBEncoding;m.userData.lin=true;return m}
+function labelTex(lines,w,h,bg,fg,font){const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,w,h);x.fillStyle=fg;x.font=font||'bold 40px Arial';x.textBaseline='middle';x.textAlign='center';lines.forEach((l,i)=>x.fillText(l,w/2,h/(lines.length+1)*(i+1)));const t=new THREE.CanvasTexture(cv);return t}
+function sign(lines,w,h,x,y,z,ry,bg,fg,p){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),uiMat({map:labelTex(lines,Math.round(w*256),Math.round(h*256),bg||'#fffdf7',fg||'#14302b','bold '+Math.round(h*256/(lines.length+1)*.62)+'px Arial')}));m.position.set(x,y,z);m.rotation.y=ry||0;(p||scene).add(m);return m}
+
+// ---- interactivos ----
+const pick=[];const blockers=[];
+function reg(obj,id,label,lv,extra){obj.userData.id=id;obj.userData.label=label;obj.userData.lv=lv;Object.assign(obj.userData,extra||{});obj.traverse(o=>{if(o.isMesh){o.userData.root=obj;pick.push(o)}});return obj}
+
+// ---------------- Paneles (canvas) ----------------
+function panel(wm,hm,wp,hp){const cv=document.createElement('canvas');cv.width=wp;cv.height=hp;const tx=new THREE.CanvasTexture(cv);
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(wm,hm),uiMat({map:tx,transparent:true,depthTest:false}));mesh.renderOrder=10;
+  return {cv,x:cv.getContext('2d'),tx,mesh,btn:[],W:wp,H:hp}}
+function rrect(x,X,Y,W,Hh,r,f){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+Hh,r);x.arcTo(X+W,Y+Hh,X,Y+Hh,r);x.arcTo(X,Y+Hh,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath();x.fillStyle=f;x.fill()}
+function wrap(x,t,X,Y,maxW,lh,draw=true){const words=String(t).split(' ');let line='',y=Y;for(const w of words){const tt=line?line+' '+w:w;if(x.measureText(tt).width>maxW&&line){if(draw)x.fillText(line,X,y);line=w;y+=lh}else line=tt}if(line){if(draw)x.fillText(line,X,y);y+=lh}return y}
+// muñeca
+const WR=panel(.3,.24,600,480);WR.mesh.userData.root=WR.mesh;WR.mesh.userData.id='wrist';pick.push(WR.mesh);
+// ---------------- Escena: pasillo y sala técnica ----------------
+const RH=3.2,BZ=-3.2;
+const floorTex=ctex(512,512,(x,w,h)=>{x.fillStyle='#8f9692';x.fillRect(0,0,w,h);noise(x,w,h,9000,['#7d8480','#a3aaa6','#6f7672'],.35);x.strokeStyle='rgba(60,64,62,.35)';x.lineWidth=2;for(let i=0;i<=w;i+=128){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke();x.beginPath();x.moveTo(0,i);x.lineTo(w,i);x.stroke()}},12,3);
+const floorM=new THREE.MeshStandardMaterial({map:floorTex,roughness:.32,metalness:.05,envMapIntensity:.9});
+{const f=new THREE.Mesh(new THREE.PlaneGeometry(30,6.2),floorM);f.rotation.x=-Math.PI/2;f.position.set(8.5,0,-.1);f.receiveShadow=true;scene.add(f)}
+const corrFloor=ctex(256,256,(x,w,h)=>{x.fillStyle='#c9b99a';x.fillRect(0,0,w,h);x.strokeStyle='#a89878';x.lineWidth=3;for(let i=0;i<=w;i+=64){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke();x.beginPath();x.moveTo(0,i);x.lineTo(w,i);x.stroke()}noise(x,w,h,2500,['#b7a686','#ddd0b4'],.4)},3,3);
+{const f=new THREE.Mesh(new THREE.PlaneGeometry(6.5,6.2),new THREE.MeshStandardMaterial({map:corrFloor,roughness:.45}));f.rotation.x=-Math.PI/2;f.position.set(-3.25,.002,-.1);scene.add(f)}
+// línea amarilla de seguridad y zona rayada ante las barras
+box(23.4,.004,.08,'#e0b400',11.75,.003,-2.2);
+{const t=ctex(128,32,(x,w,h)=>{x.fillStyle='#e0b400';x.fillRect(0,0,w,h);x.fillStyle='#1d1d1d';for(let i=-32;i<w;i+=24){x.beginPath();x.moveTo(i,h);x.lineTo(i+12,h);x.lineTo(i+44,0);x.lineTo(i+32,0);x.fill()}});const m=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.6),new THREE.MeshStandardMaterial({map:t,roughness:.6}));m.rotation.x=-Math.PI/2;m.position.set(16.8,.004,-2.6);scene.add(m)}
+// paredes
+const blockTex=ctex(512,256,(x,w,h)=>{x.fillStyle='#e4e2da';x.fillRect(0,0,w,h);noise(x,w,h,8000,['#d2cfc5','#f2f0ea'],.4);x.strokeStyle='rgba(150,146,136,.55)';x.lineWidth=2;for(let r=0;r<8;r++){const y=r*32;x.beginPath();x.moveTo(0,y);x.lineTo(w,y);x.stroke();for(let c=0;c<8;c++){const xx=c*64+(r%2?32:0);x.beginPath();x.moveTo(xx,y);x.lineTo(xx,y+32);x.stroke()}}},1,1);
+const wallM=(rx)=>{const t=blockTex.clone();t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,RH/1.6);return new THREE.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:.01,roughness:.9})};
+const corrWallM=new THREE.MeshStandardMaterial({color:'#efe6d2',roughness:.9});
+function wall(w,h,x,y,z,ry,m){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);p.position.set(x,y,z);p.rotation.y=ry;scene.add(p);return p}
+wall(23.5,RH,11.75,RH/2,BZ,0,wallM(12));wall(23.5,RH,11.75,RH/2,3,Math.PI,wallM(12));wall(6.2,RH,23.5,RH/2,-.1,-Math.PI/2,wallM(3));
+wall(6.5,RH,-3.25,RH/2,BZ,0,corrWallM);wall(6.5,RH,-3.25,RH/2,3,Math.PI,corrWallM);wall(6.2,RH,-6.5,RH/2,-.1,Math.PI/2,corrWallM);
+box(30,.12,.02,'#9a9488',8.5,.06,BZ+.01);// rodapié
+// tabique con puerta
+const PZ0=-1.45,PZ1=-.45;
+const tab1=box(.16,RH,PZ0-BZ,'#d9d4c6',0,RH/2,(BZ+PZ0)/2),tab2=box(.16,RH,3-PZ1,'#d9d4c6',0,RH/2,(PZ1+3)/2),tab3=box(.16,RH-2.1,PZ1-PZ0,'#d9d4c6',0,2.1+(RH-2.1)/2,(PZ0+PZ1)/2);
+blockers.push(tab1,tab2,tab3);
+const doorPivot=grp(0,0,PZ0);const doorLeaf=box(.05,2.08,.98,M('#6b767b',{roughness:.45,metalness:.5}),0,1.04,.49,doorPivot);
+box(.03,.03,.14,'#c9ced1',-.05,1.0,.85,doorPivot);box(.03,.03,.14,'#c9ced1',.05,1.0,.85,doorPivot);
+sign(['SALA TÉCNICA'],1.2,.22,-.09,2.35,(PZ0+PZ1)/2,-Math.PI/2,'#14302b','#f6f3ea');
+reg(doorPivot,'puerta','Puerta de la sala técnica',0);
+// aviso de la puerta (lado del pasillo)
+const aviso=grp(-.09,1.55,-2.15);aviso.rotation.y=-Math.PI/2;
+{const t=ctex(256,320,(x,w,h)=>{x.fillStyle='#ffd23f';x.fillRect(0,0,w,h);x.strokeStyle='#14302b';x.lineWidth=10;x.strokeRect(5,5,w-10,h-10);x.fillStyle='#14302b';x.beginPath();x.moveTo(128,30);x.lineTo(210,165);x.lineTo(46,165);x.closePath();x.fill();x.fillStyle='#ffd23f';x.font='bold 90px Arial';x.textAlign='center';x.fillText('⚡',128,150);
+  x.fillStyle='#14302b';x.font='bold 26px Arial';x.fillText('RIESGO ELÉCTRICO',128,205);x.fillText('Y BATERÍAS',128,235);x.font='bold 21px Arial';x.fillText('Solo personal',128,272);x.fillText('autorizado',128,298)});
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(.42,.52),uiMat({map:t}));aviso.add(m)}
+reg(aviso,'aviso','Aviso de la puerta',0);
+// techo y luces LED
+{const c=new THREE.Mesh(new THREE.PlaneGeometry(30,6.2),new THREE.MeshStandardMaterial({color:'#e9e9e6',roughness:.95}));c.rotation.x=Math.PI/2;c.position.set(8.5,RH,-.1);scene.add(c)}
+const ledM=uiMat({color:'#fffdf2'});for(let x=-4.5;x<23;x+=3){const l=new THREE.Mesh(new THREE.BoxGeometry(1.2,.03,.6),ledM);l.position.set(x,RH-.02,-.6);scene.add(l);box(1.26,.02,.66,'#c9ced1',x,RH-.005,-.6)}
+// bandeja de cables a lo largo de la pared del fondo
+box(22.8,.04,.3,M('#9aa1a5'),11.6,2.72,BZ+.2);box(22.8,.1,.02,M('#9aa1a5'),11.6,2.77,BZ+.35);
+for(let k=0;k<5;k++){const c=cyl(.018,22.6,k%2?'#1d1d1d':'#c8352a',11.6,2.765,BZ+.1+k*.05);c.rotation.z=Math.PI/2}
+for(let x=.8;x<23;x+=1.6)box(.03,.25,.03,M('#7c8480'),x,2.88,BZ+.2);
+// ---------- Pasillo: taquilla EPI, tablet ----------
+const lockTex=ctex(128,256,(x,w,h)=>{x.fillStyle='#9ba6ad';x.fillRect(0,0,w,h);x.fillStyle='#7d878e';x.fillRect(0,0,3,h);x.fillRect(w-3,0,3,h);for(let i=0;i<6;i++)x.fillRect(30,20+i*10,68,4);for(let i=0;i<6;i++)x.fillRect(30,h-90+i*10,68,4);x.fillStyle='#4b5357';x.fillRect(w-26,h/2-14,8,28)});
+{const lm=new THREE.MeshStandardMaterial({map:lockTex,roughness:.5,metalness:.4});const gm=M('#8d979e');for(let i=0;i<3;i++)box(.6,1.9,.48,[gm,gm,gm,gm,lm,gm],-5.6+i*.62,.95,BZ+.26)}
+sign(['Taquilla EPI'],1.0,.22,-4.98,2.1,BZ+.02,0,'#1f6e63','#f6f3ea');
+const mesaE=grp(-4.4,0,-2.45);box(1.3,.04,.55,M('#8a6a48',{roughness:.6}),0,.8,0,mesaE);for(const dx of[-.6,.6])for(const dz of[-.22,.22])box(.04,.8,.04,'#5f6366',dx,.4,dz,mesaE);
+const guantes=grp(-4.85,.83,-2.45);{const gm=new THREE.MeshStandardMaterial({color:'#f2c230',roughness:.75});for(const sx of[-1,1]){const h=grp(sx*.08,0,0,guantes);const p=new THREE.Mesh(new THREE.SphereGeometry(.05,12,8),gm);p.scale.set(1,.38,1.3);h.add(p);for(let f=0;f<4;f++){const c=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.075,8),gm);c.rotation.x=Math.PI/2;c.position.set(-.03+f*.02,.004,-.095);h.add(c)}const cf=new THREE.Mesh(new THREE.CylinderGeometry(.05,.055,.14,12),gm);cf.rotation.x=Math.PI/2;cf.position.z=.11;h.add(cf)}}
+reg(guantes,'guantes','Guantes aislantes',0);
+const gafas=grp(-4.45,.85,-2.45);{const fm=M('#1d1d1d',{roughness:.4});const lm=new THREE.MeshStandardMaterial({color:'#bfe0ee',roughness:.05,metalness:.2,transparent:true,opacity:.55});box(.17,.06,.02,lm,0,0,0,gafas);box(.18,.015,.025,fm,0,.033,0,gafas);box(.01,.01,.14,fm,-.09,.02,.07,gafas);box(.01,.01,.14,fm,.09,.02,.07,gafas)}
+reg(gafas,'gafas','Gafas de protección',0);
+const bandeja=grp(-4.0,.83,-2.45);box(.22,.015,.14,M('#c9ced1'),0,0,0,bandeja);reg(bandeja,'bandeja','Bandeja: reloj y anillo',0);
+const relojB=grp(0,.02,0,bandeja);{const r=new THREE.Mesh(new THREE.TorusGeometry(.03,.008,8,16),M('#333'));r.rotation.x=Math.PI/2;relojB.add(r);const a=new THREE.Mesh(new THREE.TorusGeometry(.012,.003,8,16),M('#d4af37',{metalness:.9,roughness:.25}));a.rotation.x=Math.PI/2;a.position.x=.06;relojB.add(a)}relojB.visible=false;
+const botas=grp(-4.2,0,-1.95);{const bm=new THREE.MeshStandardMaterial({color:'#5b3a24',roughness:.6});for(const sx of[-1,1]){const b=grp(sx*.1,0,0,botas);box(.11,.09,.28,bm,0,.045,0,b);box(.11,.18,.11,bm,0,.18,.08,b);box(.115,.02,.29,M('#2b2b2b'),0,.01,0,b)}}
+reg(botas,'botas','Calzado de seguridad',0);
+const tablet=grp(-2.6,1.45,BZ+.03);box(.34,.24,.02,'#14302b',0,0,0,tablet);const tabScr=new THREE.Mesh(new THREE.PlaneGeometry(.3,.2),uiMat({map:labelTex(['Euskadi','Asistencia remota'],300,200,'#1f6e63','#f6f3ea','bold 34px Arial')}));tabScr.position.z=.012;tablet.add(tabScr);
+reg(tablet,'tablet','Tablet: avisar a Euskadi',0);
+// ---------- Sala ----------
+// extintores
+const ext=grp(.7,0,BZ+.2);{const rm=M('#c8352a',{roughness:.35,metalness:.2});cyl(.08,.6,rm,-.12,.4,0,ext);cyl(.025,.12,'#1d1d1d',-.12,.76,0,ext);const hn=cyl(.03,.25,'#1d1d1d',-.02,.6,.05,ext);hn.rotation.z=.9;
+  cyl(.08,.55,rm,.14,.37,0,ext);cyl(.025,.12,'#1d1d1d',.14,.7,0,ext);box(.12,.18,.005,'#2f6fb3',.14,.4,.08,ext);box(.12,.12,.005,'#fffdf7',-.12,.42,.08,ext);sign(['CO₂ · LITIO'],.42,.09,0,.95,0,0,'#c8352a','#fffdf7',ext)}
+reg(ext,'ext','Extintores',0);
+// cuadro general
+const CG=grp(2.4,1.15,BZ+.15);{const gm=M('#d5d9d6',{roughness:.45,metalness:.3});box(1,1.9,.3,gm,0,0,0,CG);
+  const inner=grp(0,0,.151,CG);box(.92,1.82,.005,'#eef0ee',0,0,0,inner);for(let r=0;r<4;r++){box(.84,.04,.02,M('#9aa1a5'),0,.62-r*.42,.01,inner);for(let c=0;c<8;c++)box(.08,.16,.06,'#f4f4f0',-.35+c*.1,.55-r*.42,.04,inner)}
+  CG.userData.inner=inner;const testB=box(.05,.03,.02,'#2f6fb3',-.35,.66,.075,inner);CG.userData.test=testB;
+  const dp=grp(-.5,0,.26,CG);box(1,1.9,.025,gm,.5,0,0,dp);box(.03,.12,.03,'#4b5357',.92,0,.02,dp);CG.userData.door=dp;
+  const sg=sign(['⚡','PELIGRO'],.22,.22,.5,.55,.02,0,'#ffd23f','#14302b',dp)}
+sign(['CUADRO GENERAL BT'],.9,.12,2.4,2.25,BZ+.02,0,'#fffdf7','#14302b');
+reg(CG,'cuadro','Cuadro general de baja tensión',0);
+// controlador
+const CT=grp(4.4,1.55,BZ+.05);box(.96,.6,.05,'#22292c',0,0,0,CT);
+const CTP=panel(.88,.52,704,416);CTP.mesh.material.depthTest=true;CTP.mesh.material.transparent=false;CTP.mesh.renderOrder=0;CTP.mesh.position.z=.03;CT.add(CTP.mesh);
+box(.06,.8,.04,M('#7c8480'),0,-.7,0,CT);reg(CT,'ctl','Controlador y monitorización',0);
+function drawCtl(){const x=CTP.x;x.fillStyle='#0f2f2a';x.fillRect(0,0,704,416);x.fillStyle='#7fd1c0';x.font='bold 30px Arial';x.textAlign='left';x.textBaseline='alphabetic';x.fillText('EKIBIZI · CONTROLADOR',24,46);
+  x.font='26px Arial';x.fillStyle='#cfe8de';x.fillText(`Sala ${S.temp.toFixed(1).replace('.',',')} °C   ·   Baterías 79 %   ·   Euskadi ${S.mi>0||S.si>1?'conectado':'en espera'}`,24,90);
+  const al=[['Temperatura de sala alta',S.acDone],['Inversor FV 2: temperatura alta',S.codigo&&S.grill.every(g=>g>=1)],['Fusible fundido: salida 3 de barras',S.fuse]];
+  al.forEach(([t,ok],i)=>{x.fillStyle=ok?'#2f9e64':(i===1?'#e39b2f':'#c8352a');x.beginPath();x.arc(44,150+i*62,13,0,7);x.fill();x.fillStyle='#f6f3ea';x.font='28px Arial';x.fillText(t+(ok?' — resuelto':''),72,160+i*62)});
+  if(S.mi===7&&S.si===2){x.fillStyle='#e39b2f';x.font='bold 26px Arial';x.fillText('▶ Pulsa para enviar el registro a Euskadi',24,390)}
+  if(S.logged){x.fillStyle='#7fd1c0';x.font='bold 26px Arial';x.fillText('✓ Registro enviado a Euskadi',24,390)}
+  CTP.tx.needsUpdate=true}
+// aire acondicionado y termómetro
+const AC=grp(6.4,2.5,BZ+.16);{box(1.05,.32,.26,M('#f2f2ee',{roughness:.35}),0,0,0,AC);box(.95,.02,.02,M('#c9ccc7'),0,-.1,.13,AC);for(let k=0;k<5;k++)box(.9,.008,.02,M('#c9ccc7'),0,-.13-k*.006,.13,AC)}
+const acDust=new THREE.Mesh(new THREE.PlaneGeometry(.9,.14),new THREE.MeshStandardMaterial({color:'#8a6a48',transparent:true,opacity:.85,roughness:1}));acDust.position.set(0,.04,.131);AC.add(acDust);
+reg(AC,'ac','Aire acondicionado (filtro)',0);
+const TH=panel(.36,.18,288,144);TH.mesh.material.depthTest=true;TH.mesh.renderOrder=0;TH.mesh.position.set(6.4,1.55,BZ+.02);scene.add(TH.mesh);
+function drawTherm(){const x=TH.x;x.clearRect(0,0,288,144);rrect(x,0,0,288,144,18,'#14302b');x.fillStyle=S.temp>=33?'#ff8a7a':S.temp>=30?'#ffd27a':'#7fd1c0';x.font='bold 70px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(S.temp.toFixed(1).replace('.',',')+'°',144,76);TH.tx.needsUpdate=true}
+// inversores fotovoltaicos
+const INV=[];const grillTex=ctex(64,64,(x,w,h)=>{x.fillStyle='#d9dcd9';x.fillRect(0,0,w,h);x.fillStyle='#8f9491';for(let j=4;j<h;j+=8)x.fillRect(4,j,w-8,4)});
+[8.3,9.4,10.5].forEach((xx,i)=>{const g=grp(xx,1.45,BZ+.14);box(.62,.78,.2,M('#e9ece9',{roughness:.4,metalness:.2}),0,0,0,g);
+  for(let k=0;k<7;k++)box(.012,.7,.06,M('#b9bec2'),-.33,.0,-.05+0*k,g).position.z=-.07+k*.02;
+  const gr=new THREE.Mesh(new THREE.PlaneGeometry(.5,.32),new THREE.MeshStandardMaterial({map:grillTex,roughness:.6}));gr.position.set(0,-.14,.101);g.add(gr);
+  const dust=new THREE.Mesh(new THREE.PlaneGeometry(.5,.32),new THREE.MeshStandardMaterial({color:'#8a6a48',transparent:true,opacity:.8,roughness:1}));dust.position.set(0,-.14,.103);g.add(dust);
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(.22,.1),uiMat({map:labelTex([i===1?'TEMP ALTA':'OK  4,8 kW'],220,100,i===1?'#e39b2f':'#1f6e63','#f6f3ea','bold 30px Arial')}));scr.position.set(0,.22,.101);g.add(scr);
+  cyl(.02,1.06,'#1d1d1d',-.12,-.92,0,g);cyl(.02,1.06,'#1d1d1d',.12,-.92,0,g);
+  sign([`INVERSOR FV ${i+1}`],.5,.08,0,.47,0,0,'#fffdf7','#14302b',g);
+  const o={g,dust,scr,i};INV.push(o);reg(g,'inv',`Inversor fotovoltaico ${i+1}`,0,{i})});
+// inversores-cargadores
+const IVB=[];[12.2,13.2,14.2].forEach((xx,i)=>{const g=grp(xx,.9,BZ+.32);box(.72,1.8,.5,M('#2d3e45',{roughness:.45,metalness:.35}),0,0,0,g);
+  for(let k=0;k<6;k++)box(.5,.025,.01,'#1f2b30',0,-.3-k*.08,.255,g);
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(.36,.14),uiMat({map:labelTex([['L1 52 A','L2 18 A','L3 20 A'][i]],360,140,'#0f2f2a','#7fd1c0','bold 52px Arial')}));scr.position.set(0,.55,.252);g.add(scr);
+  for(let k=0;k<2;k++){const l=new THREE.Mesh(new THREE.CircleGeometry(.018,12),uiMat({color:'#2fd17a'}));l.position.set(-.08+k*.06,.38,.252);g.add(l)}
+  sign([`INV-CARGADOR ${i+1}`],.6,.09,0,1.0,-.05,0,'#fffdf7','#14302b',g);
+  IVB.push({g,scr});reg(g,'ivb',`Inversor-cargador ${i+1}`,0,{i})});
+// barras de continua
+const BAR=grp(16.2,1.05,BZ+.25);{const fm=M('#c9ced1');box(1.25,1.9,.04,M('#d5d9d6',{roughness:.5,metalness:.3}),0,0,-.2,BAR);box(1.25,.04,.45,fm,0,.95,0,BAR);box(1.25,.04,.45,fm,0,-.95,0,BAR);box(.04,1.9,.45,fm,-.62,0,0,BAR);box(.04,1.9,.45,fm,.62,0,0,BAR);
+  const cu=M('#c8743c',{roughness:.3,metalness:.95});box(1.05,.08,.012,cu,0,.45,-.12,BAR);box(1.05,.08,.012,cu,0,.25,-.12,BAR);box(.14,.04,.03,'#c8352a',-.6,.45,-.1,BAR);box(.14,.04,.03,'#1d1d1d',-.6,.25,-.1,BAR);
+  for(let k=0;k<4;k++){const f=cyl(.035,.16,M('#f0e8d0',{roughness:.6}),-.36+k*.24,-.05,-.08,BAR);if(k===2){BAR.userData.fuse=f;BAR.userData.burn=box(.075,.04,.075,'#3a2a20',-.36+k*.24,-.05,-.08,BAR)}box(.05,.04,.05,cu,-.36+k*.24,.06,-.08,BAR);box(.05,.04,.05,cu,-.36+k*.24,-.16,-.08,BAR);cyl(.02,.5,'#1d1d1d',-.36+k*.24,-.45,-.08,BAR)}
+  const sh=box(1.1,.36,.01,new THREE.MeshStandardMaterial({color:'#e07b1f',transparent:true,opacity:.75,roughness:.6}),0,.35,.0,BAR);sh.visible=false;BAR.userData.shield=sh;
+  const det=grp(.32,-.42,.12,BAR);box(.08,.16,.04,'#e0b400',0,0,0,det);const ds=new THREE.Mesh(new THREE.PlaneGeometry(.06,.04),uiMat({map:labelTex(['0 V'],120,80,'#0f2f2a','#7fd1c0','bold 44px Arial')}));ds.position.set(0,.04,.021);det.add(ds);det.visible=false;BAR.userData.det=det}
+sign(['BARRAS DE CONTINUA'],1.0,.12,16.2,2.15,BZ+.03,0,'#fffdf7','#14302b');
+reg(BAR,'barras','Barras de continua',0);
+// interruptor de baterías
+const INT=grp(17.4,1.3,BZ+.05);box(.36,.46,.08,'#e0b400',0,0,0,INT);cyl(.07,.04,'#2b2b2b',0,0,.05,INT).rotation.x=Math.PI/2;
+const handle=grp(0,0,.08,INT);box(.05,.24,.04,M('#c8352a',{roughness:.35}),0,0,0,handle);
+const lock=grp(.12,-.12,.1,INT);{const lm=M('#e0b400',{roughness:.3,metalness:.6});box(.07,.06,.03,lm,0,0,0,lock);const sh=new THREE.Mesh(new THREE.TorusGeometry(.025,.006,8,16,Math.PI),M('#c0c4c6'));sh.position.y=.03;lock.add(sh);const tg=sign(['NO','CONECTAR'],.09,.13,0,-.11,.005,0,'#c8352a','#fffdf7',lock)}lock.visible=false;
+sign(['INT. BATERÍAS'],.4,.07,0,.3,.05,0,'#fffdf7','#14302b',INT);
+reg(INT,'inter','Interruptor de baterías',0);
+// armarios de baterías
+const BAT=[];[18.8,19.9,21.0,22.1].forEach((xx,i)=>{const g=grp(xx,1.0,BZ+.33);const cm=M('#3b4a52',{roughness:.45,metalness:.35});box(.94,2.0,.06,cm,0,0,-.28,g);box(.04,2.0,.6,cm,-.45,0,0,g);box(.04,2.0,.6,cm,.45,0,0,g);box(.94,.04,.6,cm,0,.98,0,g);box(.94,.04,.6,cm,0,-.98,0,g);
+  for(let k=0;k<6;k++){const y=-.75+k*.3;box(.8,.24,.48,M('#20303a',{roughness:.5}),0,y,-.02,g);box(.78,.02,.02,'#56707e',0,y+.07,.225,g);
+    const t1=box(.06,.03,.04,'#c8352a',-.28,y+.135,.12,g),t2=box(.06,.03,.04,'#1d1d1d',.28,y+.135,.12,g);
+    if(i===2&&k===4){t1.visible=false;const bolt=cyl(.018,.03,M('#c8743c',{metalness:.9,roughness:.3}),-.28,y+.135,.12,g);g.userData.bolt=bolt;g.userData.cover=t1}}
+  const glass=box(.88,1.9,.01,new THREE.MeshStandardMaterial({color:'#9fb4bf',transparent:true,opacity:.18,roughness:.05,metalness:.3}),0,0,.3,g);
+  const bm=new THREE.Mesh(new THREE.PlaneGeometry(.3,.12),uiMat({map:labelTex(['BMS'],300,120,'#0f2f2a','#7fd1c0','bold 56px Arial')}));bm.position.set(0,1.1,.0);g.add(bm);box(.34,.15,.04,'#22292c',0,1.1,-.025,g);
+  sign([`ARMARIO ${i+1}`],.5,.08,0,1.24,0,0,'#fffdf7','#14302b',g);
+  BAT.push({g,bm});reg(g,'bat',`Armario de baterías ${i+1}`,0,{i})});
+// reloj en la muñeca (en RV)
+const watch=new THREE.Group();{const w=new THREE.Mesh(new THREE.TorusGeometry(.035,.009,8,20),M('#333'));watch.add(w);const f=new THREE.Mesh(new THREE.CylinderGeometry(.017,.017,.008,16),M('#c9ced1',{metalness:.9}));f.rotation.x=Math.PI/2;f.position.y=.035;watch.add(f)}
+// ---------- colores a lineal, fusión de estáticos y sombras ----------
+BUILT=true;scene.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];ms.forEach(m=>{lin(m);if(m.isMeshStandardMaterial&&m.envMapIntensity===1)m.envMapIntensity=m.metalness>.3?1:.5})});
+{const pickSet=new Set(pick);const groups=new Map();const kill=[];scene.updateMatrixWorld(true);const bset=new Set(blockers);
+  scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||pickSet.has(o)||bset.has(o)||o.isSprite)return;const m=o.material;if(Array.isArray(m)||m.isMeshBasicMaterial||m.transparent)return;
+    let p=o.parent,dyn=false;while(p){if(p.userData&&p.userData.id)dyn=true;if(p===camera||p===rig||p===doorPivot||p===watch)dyn=true;p=p.parent}if(dyn)return;
+    if(!groups.has(m))groups.set(m,[]);groups.get(m).push([o.geometry,o.matrixWorld.clone()]);kill.push(o)});
+  kill.forEach(o=>o.parent.remove(o));groups.forEach((list,m)=>{const mesh=new THREE.Mesh(mergeGeos(list),m);scene.add(mesh)})}
+scene.traverse(o=>{if(o.isMesh&&o.material&&!o.material.transparent&&o.material.type!=='MeshBasicMaterial'){o.castShadow=true;o.receiveShadow=true}});
+renderer.shadowMap.needsUpdate=true;
+// ---------------- Puntos de movimiento ----------------
+const SPOTS={c0:{x:-4.5,z:-1.45,lv:0,n:'Taquilla EPI'},c1:{x:-2.6,z:-1.6,lv:0,n:'Tablet'},c2:{x:-.9,z:-1.5,lv:0,n:'Puerta de la sala'},
+  s0:{x:1.3,z:-.95,lv:0,n:'Extintores y cuadro'},s1:{x:3.5,z:-1.6,lv:0,n:'Controlador'},s2:{x:6.4,z:-1.6,lv:0,n:'Climatización'},s3:{x:9.4,z:-1.6,lv:0,n:'Inversores FV'},
+  s4:{x:13.2,z:-1.6,lv:0,n:'Inversores-cargadores'},s5:{x:16.8,z:-1.6,lv:0,n:'Barras e interruptor'},s6:{x:19.35,z:-1.5,lv:0,n:'Armarios 1 y 2'},s7:{x:21.55,z:-1.5,lv:0,n:'Armarios 3 y 4'}};
+const H=0;
+const ringMat=new THREE.MeshBasicMaterial({color:'#1f9e8a',transparent:true,opacity:.9,side:THREE.DoubleSide});
+const ringHot=new THREE.MeshBasicMaterial({color:'#e39b2f',transparent:true,opacity:.95,side:THREE.DoubleSide});
+const hitMat=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false});
+lin(ringMat);lin(ringHot);ringMat.toneMapped=ringHot.toneMapped=false;
+for(const [k,s] of Object.entries(SPOTS)){const g=grp(s.x,.02,s.z);
+  const r=new THREE.Mesh(new THREE.RingGeometry(.2,.32,32),ringMat);r.rotation.x=-Math.PI/2;g.add(r);
+  const d=new THREE.Mesh(new THREE.CircleGeometry(.55,16),hitMat);d.rotation.x=-Math.PI/2;d.position.y=.01;g.add(d);
+  s.g=g;s.ring=r;s.y=0;reg(g,'spot',s.n?'Ir aquí: '+s.n:'Ir aquí',s.lv,{spot:k})}
+function refreshSpots(){for(const [k,s] of Object.entries(SPOTS))s.g.visible=s.lv===S.lv&&k!==S.spot}
+
+function drawWrist(){const x=WR.x;x.clearRect(0,0,600,480);rrect(x,0,0,600,480,26,'rgba(255,253,247,.96)');x.textBaseline='alphabetic';x.textAlign='left';
+  const m=MIS[S.mi];x.fillStyle='#a35f00';x.font='bold 22px Arial';x.fillText(m?`MISIÓN ${S.mi+1} DE 8`:'TURNO TERMINADO',24,40);
+  x.fillStyle=S.temp>=33?'#9b2c1f':'#14302b';x.font='bold 22px Arial';x.textAlign='right';x.fillText(`Sala ${S.temp.toFixed(1).replace('.',',')} °C  ·  ${S.score} pts`,576,40);x.textAlign='left';x.fillStyle='#14302b';
+  x.font='bold 32px Arial';x.fillText(m?m.t:'¡Buen trabajo!',24,82);
+  let y=120;if(m)m.s.forEach((s,i)=>{let d=s;if(S.mi===3&&i===0)d+=` (${S.bms.size}/4)`;if(S.mi===4&&i===0)d=`Limpia las rejillas de los 3 inversores (${S.grill.filter(g=>g>=1).length}/3)`;if(S.mi===5&&i===0)d+=` (${S.ivbSeen.size}/3)`;
+    x.font=(i===S.si?'bold ':'')+'23px Arial';x.fillStyle=i<S.si?'#1f6e63':i===S.si?'#14302b':'#7a8a84';const pre=i<S.si?'✓ ':i===S.si?'▶ ':'· ';y=wrap(x,pre+d,24,y,552,28)+3});
+  WR.btn=[];const ok=S.epi.guantes&&S.epi.gafas&&S.epi.botas;const n=Object.values(S.epi).filter(Boolean).length;rrect(x,24,416,200,46,23,ok?'#dcefe8':'#f8ddd8');x.fillStyle=ok?'#1f6e63':'#9b2c1f';x.font='bold 22px Arial';x.textAlign='center';x.fillText(ok?'EPI completo':n?`EPI ${n}/3`:'Sin EPI',124,447);
+  x.textAlign='left';WR.tx.needsUpdate=true}
+// mensaje
+const TO=panel(1.1,.42,880,336);scene.add(TO.mesh);TO.mesh.visible=false;let toT=0;
+function placeFront(mesh,dist,dy){const hp=new THREE.Vector3(),dir=new THREE.Vector3();camera.getWorldPosition(hp);camera.getWorldDirection(dir);dir.y=0;if(dir.lengthSq()<1e-4)dir.set(0,0,-1);dir.normalize();
+  mesh.position.copy(hp).addScaledVector(dir,dist);mesh.position.y=hp.y+dy;mesh.lookAt(hp.x,mesh.position.y,hp.z)}
+function toast(m,k='info',title){const x=TO.x;x.clearRect(0,0,880,336);rrect(x,0,0,880,336,28,k==='bad'?'rgba(248,221,216,.97)':'rgba(255,253,247,.97)');
+  x.fillStyle=k==='ok'?'#1f6e63':k==='bad'?'#9b2c1f':'#e39b2f';x.fillRect(0,30,14,276);x.textAlign='left';x.textBaseline='alphabetic';let y=70;
+  if(title){x.fillStyle='#14302b';x.font='bold 36px Arial';x.fillText(title,44,y);y+=48}x.fillStyle='#14302b';x.font='32px Arial';wrap(x,m,44,y,800,42);TO.tx.needsUpdate=true;
+  if(!QP.mesh.visible){placeFront(TO.mesh,1.6,-.15);TO.mesh.visible=true}toT=k==='bad'?6:4.5;lastToast=(title?title+': ':'')+m}
+let lastToast='';
+function fail(m){S.errors.push(m);S.score=Math.max(0,S.score-10);beep(140,.35);flash();toast(m,'bad','Fallo de seguridad (−10)');drawWrist()}
+// preguntas
+const QP=panel(1.2,1.0,960,800);scene.add(QP.mesh);QP.mesh.visible=false;QP.mesh.userData.root=QP.mesh;QP.mesh.userData.id='qpanel';pick.push(QP.mesh);
+let qState=null;
+function ask(key,cb){const q=Q[key];const opts=q.o.map((o,i)=>({o,i})).sort(()=>Math.random()-.5);qState={q,opts,cb,answered:null};TO.mesh.visible=false;drawQ();placeFront(QP.mesh,1.3,-.1);QP.mesh.visible=true;beep(520,.08)}
+function drawQ(){const x=QP.x,{q,opts,answered}=qState;x.clearRect(0,0,960,800);rrect(x,0,0,960,800,30,'rgba(255,253,247,.98)');x.textAlign='left';x.textBaseline='alphabetic';
+  x.fillStyle='#a35f00';x.font='bold 24px Arial';x.fillText('PREGUNTA',44,56);x.fillStyle='#14302b';x.font='bold 40px Arial';let y=wrap(x,q.t,44,108,870,46);x.font='30px Arial';y=wrap(x,q.p,44,y+6,870,38)+10;
+  QP.btn=[];opts.forEach((op,k)=>{x.font='28px Arial';const hh=wrap(x,op.o[0],70,0,800,34,false)+24;let bg='#ffffff';
+    if(answered!==null){if(op.o[1]===1)bg='#dcefe8';else if(op.i===answered)bg='#f8ddd8'}
+    rrect(x,40,y,880,hh,16,'#dcd5c3');rrect(x,43,y+3,874,hh-6,14,bg);x.fillStyle='#14302b';wrap(x,op.o[0],70,y+40,800,34);if(answered===null)QP.btn.push({id:'opt',i:op.i,x:40,y,w:880,h:hh});y+=hh+12});
+  if(answered!==null){const right=q.o[answered][1]===1;x.font='bold 28px Arial';x.fillStyle=right?'#1f6e63':'#9b2c1f';y=wrap(x,(right?'Correcto. ':'Incorrecto (−5). ')+(right?q.ok:q.bad),44,y+30,870,34);
+    rrect(x,660,Math.min(y,720),260,64,16,'#1f6e63');x.fillStyle='#f6f3ea';x.font='bold 30px Arial';x.textAlign='center';x.fillText('Seguir',790,Math.min(y,720)+42);QP.btn.push({id:'seguir',x:660,y:Math.min(y,720),w:260,h:64})}
+  QP.tx.needsUpdate=true}
+function qClick(b){if(!qState)return;if(b.id==='opt'){qState.answered=b.i;const right=qState.q.o[b.i][1]===1;if(!right){S.wrong.push(qState.q.t);S.score=Math.max(0,S.score-5);beep(180,.25)}else beep(660,.12);drawQ();drawWrist()}
+  else if(b.id==='seguir'){setTimeout(()=>renderer.shadowMap.needsUpdate=true,60);const {cb,q,answered}=qState;qState=null;QP.mesh.visible=false;cb&&cb(q.o[answered][1]===1);drawWrist()}}
+// etiqueta flotante
+const TT=panel(.7,.12,560,96);scene.add(TT.mesh);TT.mesh.visible=false;let ttText='';
+function showTip(text,pos,ok){if(ttText!==text+ok){ttText=text+ok;const x=TT.x;x.clearRect(0,0,560,96);x.font='bold 34px Arial';const w=Math.min(560,x.measureText(text).width+40);rrect(x,(560-w)/2,8,w,80,20,ok?'rgba(20,48,43,.92)':'rgba(90,90,90,.85)');x.fillStyle='#fffdf7';x.textAlign='center';x.textBaseline='middle';x.fillText(text,280,50);TT.tx.needsUpdate=true}
+  const hp=new THREE.Vector3();camera.getWorldPosition(hp);TT.mesh.position.copy(pos).lerp(hp,.12);TT.mesh.position.y+=.16;TT.mesh.lookAt(hp);TT.mesh.visible=true}
+// destello rojo
+const fl=new THREE.Mesh(new THREE.SphereGeometry(.4,16,12),uiMat({color:'#c8352a',transparent:true,opacity:0,side:THREE.BackSide,depthTest:false}));fl.renderOrder=20;camera.add(fl);let flT=0;
+function flash(){flT=.6}
+// cuerda
+const ropeGeo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);const rope=new THREE.Line(ropeGeo,new THREE.LineBasicMaterial({color:'#e07b1f'}));scene.add(rope);rope.visible=false;rope.frustumCulled=false;
+const snap=new THREE.Mesh(new THREE.TorusGeometry(.035,.01,8,16),M('#c0c4c6'));scene.add(snap);snap.visible=false;
+// sonido
+let ac=null;function beep(f,d){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='triangle';g.gain.value=.07;o.connect(g);g.connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.stop(ac.currentTime+d)}catch(e){}}
+
+// ---------------- Lógica ----------------
+function next(){S.si++;if(S.si>=MIS[S.mi].s.length){S.mi++;S.si=0;if(S.mi<MIS.length){beep(880,.15);toast(`Ahora: ${MIS[S.mi].t}.`,'ok',`Misión ${S.mi} completada`)}}
+  if(S.mi>=MIS.length)finish();else autoCheck();drawWrist();drawCtl()}
+function autoCheck(){if(isStep(7,0)&&false)next()}
+const epiOK=()=>S.epi.guantes&&S.epi.gafas&&S.epi.botas;
+function inReach(root){const p=new THREE.Vector3();root.getWorldPosition(p);const q=SPOTS[S.spot];return Math.hypot(p.x-q.x,p.z-q.z)<=REACH}
+let doorOpen=0,doorTarget=0,anim=null;
+const readyToEnter=()=>S.aviso&&!(S.mi===0&&S.si<2)&&S.joyas&&epiOK();
+function tryEnter(){if(!S.aviso){toast('Antes de entrar, lee el aviso amarillo junto a la puerta.','info');return false}
+  if(S.mi===0&&S.si<2){toast('Antes de entrar, avisa al técnico de Euskadi desde la tablet.','info');return false}
+  if(!epiOK()||!S.joyas){if(!S.doorFail){S.doorFail=true;fail(!epiOK()?'Has intentado entrar en la sala sin el EPI completo: guantes aislantes, gafas y calzado.':'Has intentado entrar con reloj y anillo: nada metálico cerca de las baterías.')}else toast('Sin el EPI completo y sin quitarte el reloj no se entra.','info');return false}
+  doorTarget=1;return true}
+function moveTo(k){const s=SPOTS[k];if(S.busy||!s||k===S.spot)return;const from=SPOTS[S.spot];
+  if(from.x<0&&s.x>0&&!tryEnter())return;
+  S.spot=k;placeRig(s);beep(330,.05);refreshSpots()}
+function placeRig(s){const hp=new THREE.Vector3();camera.getWorldPosition(hp);const off=hp.sub(rig.position);rig.position.set(s.x-off.x,0,s.z-off.z)}
+function setDust(){acDust.material.opacity=.85*(1-S.acClean);INV.forEach((v,i)=>v.dust.material.opacity=.8*(1-S.grill[i]))}
+function use(root,pt){if(!S.run||qState||S.busy)return;setTimeout(()=>renderer.shadowMap.needsUpdate=true,60);const id=root.userData.id,i=root.userData.i;
+  if(id==='spot'){moveTo(root.userData.spot);return}
+  if(id==='wrist')return;
+  if(!inReach(root)){toast('Está demasiado lejos. Acércate: apunta a un círculo del suelo.','info');return}
+  switch(id){
+  case 'puerta':if(SPOTS[S.spot].x>0){toast('Puerta de la sala técnica.','info');return}if(tryEnter()){S.spot='c2';moveTo('s0')}return;
+  case 'aviso':if(isStep(0,0)){S.aviso=true;ask('acceso',()=>next())}else toast('Riesgo eléctrico y baterías. Solo personal autorizado.','info');return;
+  case 'tablet':if(isStep(0,1)){beep(700,.1);toast('Euskadi responde: «Recibido. Te seguimos desde el controlador. Llámanos antes de tocar las barras».','ok','Aviso enviado');next();return}toast('Tablet de comunicación con Euskadi.','info');return;
+  case 'bandeja':if(S.mi===0&&S.si<2){toast(S.aviso?'Primero avisa a Euskadi desde la tablet.':'Primero lee el aviso de la puerta.','info');return}
+    if(S.joyas){toast('Reloj y anillo ya están en la bandeja.','info');return}S.joyas=true;relojB.visible=true;watch.visible=false;beep(520,.1);toast('Reloj y anillo en la bandeja: nada metálico cerca de las baterías.','ok');if(isStep(0,2))next();return;
+  case 'guantes':case 'gafas':case 'botas':
+    if(S.mi===0&&S.si<2){toast(S.aviso?'Primero avisa a Euskadi desde la tablet.':'Primero lee el aviso de la puerta.','info');return}
+    if(!S.joyas){toast('Antes de los guantes, quítate el reloj y el anillo (bandeja).','info');return}
+    S.epi[id]=true;root.visible=false;beep(520,.1);toast({guantes:'Guantes aislantes puestos (clase 0, revisados: sin poros ni grietas).',gafas:'Gafas de protección puestas.',botas:'Calzado de seguridad aislante puesto.'}[id],'ok');if(epiOK()&&isStep(0,3))next();else drawWrist();return;
+  case 'ext':if(isStep(0,4)){ask('litio',()=>next());return}toast('Extintor de CO₂ y extintor específico para baterías de litio.','info');return;
+  case 'cuadro':
+    if(isStep(7,0)){CG.userData.door.rotation.y=-1.9;ask('diferencial',()=>{S.diff=true;CG.userData.test.material=M('#c8352a');next()});return}
+    if(isStep(7,1)){S.cuadroCerrado=true;CG.userData.door.rotation.y=0;beep(600,.1);toast('Cuadro cerrado con llave. Señal de riesgo eléctrico visible.','ok');next();return}
+    toast(S.mi<7?'Cuadro general de baja tensión. Lo revisarás al final.':'Cuadro general revisado.','info');return;
+  case 'ctl':
+    if(isStep(1,0)){beep(600,.1);toast('1) Temperatura de sala alta y subiendo. 2) Inversor FV 2: temperatura alta. 3) Fusible fundido en la salida 3 de las barras de continua.','info','Alarmas del controlador');S.busy=1.6;setTimeout(()=>{S.busy=0;if(isStep(1,0)){next();ask('prioridad',()=>next())}},1600);return}
+    if(isStep(7,2)){S.logged=true;beep(700,.12);toast('Registro enviado a Euskadi: filtro limpio, tapa de borne, rejillas, desequilibrio de fases, fusible cambiado y diferenciales probados.','ok');next();return}
+    toast('Controlador: estado de baterías, inversores y alarmas.','info');return;
+  case 'ac':if(S.acDone){toast('Filtro limpio: el aire acondicionado enfría bien.','info');return}if(S.mi<2){toast('Aire acondicionado: el filtro está lleno de polvo. Lo limpiarás en la misión 3.','info');return}if(isStep(2,0))toast('Mantén el gatillo pulsado para limpiar el filtro.','info');return;
+  case 'inv':
+    if(isStep(4,1)&&i===1){ask('tension',()=>{S.codigo=true;next()});return}
+    if(isStep(4,0)){toast(S.grill[i]<1?'Mantén el gatillo pulsado para limpiar la rejilla.':'Rejilla limpia.','info');return}
+    toast(`Inversor fotovoltaico ${i+1}.`,'info');return;
+  case 'ivb':
+    if(isStep(5,0)){if(!S.ivbSeen.has(i)){S.ivbSeen.add(i);beep(600,.08);toast(['Luces en verde. Corriente en L1: 52 A.','Luces en verde. Corriente en L2: 18 A.','Luces en verde. Corriente en L3: 20 A.'][i],'ok',`Inversor-cargador ${i+1}`);if(S.ivbSeen.size>=3){S.si=1;drawWrist();ask('fases',()=>next())}else drawWrist()}else toast('Ya revisado.','info');return}
+    toast(`Inversor-cargador ${i+1}: forma la red del hospital desde las baterías.`,'info');return;
+  case 'inter':
+    if(isStep(6,0)){S.cut=true;handle.rotation.z=-1.2;beep(500,.12);toast('Interruptor de baterías abierto: las barras quedan separadas de la batería.','ok','1. Corte');next();return}
+    if(isStep(6,1)){S.lock=true;lock.visible=true;beep(500,.12);toast('Candado puesto y etiqueta «No conectar: trabajos en curso».','ok','2. Bloqueo y señalización');next();return}
+    if(isStep(6,5)){S.lock=false;S.cut=false;S.closed=true;lock.visible=false;handle.rotation.z=0;BAR.userData.shield.visible=false;BAR.userData.det.visible=false;beep(700,.12);toast('Candado retirado e interruptor cerrado. Las barras vuelven a funcionar.','ok','Servicio restablecido');next();return}
+    toast('Interruptor de baterías. Solo se maniobra para trabajar en las barras.','info');return;
+  case 'barras':
+    if(S.mi===6&&S.si<2){if(!S.touchFail){S.touchFail=true;fail('Has ido a trabajar en las barras sin cortar y bloquear. ¡Están en tensión!')}else toast('Antes: corte y bloqueo.','info');return}
+    if(isStep(6,2)){S.verif=true;BAR.userData.det.visible=true;beep(600,.12);toast('Detector de tensión: 0 V en las barras. Lo compruebas antes y después en una fuente conocida.','ok','3. Verificación');next();return}
+    if(isStep(6,3)){S.prot=true;BAR.userData.shield.visible=true;beep(600,.12);toast('Pantalla aislante colocada sobre los bornes del lado de la batería, que siguen en tensión.','ok','4. Protección');next();return}
+    if(isStep(6,4)){ask('calibre',()=>{S.fuse=true;BAR.userData.burn.visible=false;next()});return}
+    toast(S.mi<6?'Barras de continua: hay un fusible fundido en la salida 3. Lo cambiarás en la misión 7.':'Barras de continua.','info');return;
+  case 'bat':
+    if(isStep(3,0)){if(!S.bms.has(i)){S.bms.add(i);beep(600,.08);BAT[i].bm.material.map=labelTex([[81,80,78,79][i]+' %'],300,120,'#0f2f2a','#7fd1c0','bold 56px Arial');BAT[i].bm.material.map.encoding=THREE.sRGBEncoding;BAT[i].bm.material.needsUpdate=true;
+      toast(i===2?'BMS: 78 %, sin alarmas. Pero falta la tapa de un borne.':`BMS: ${[81,80,78,79][i]} %, sin alarmas.`,i===2?'info':'ok',`Armario ${i+1}`);if(S.bms.size>=4)next();else drawWrist()}else toast('Ya revisado.','info');return}
+    if(isStep(3,1)){if(i!==2){toast('A este armario no le falta nada. Busca el borne sin tapa.','info');return}ask('herramienta',()=>{S.tapa=true;BAT[2].g.userData.cover.visible=true;BAT[2].g.userData.bolt.visible=false;next()});return}
+    toast(`Armario de baterías ${i+1}.`,'info');return;
+  }}
+function panelClick(P,hit){const u=hit.uv;if(!u)return null;const px=u.x*P.W,py=(1-u.y)*P.H;return P.btn.find(b=>px>=b.x&&px<=b.x+b.w&&py>=b.y&&py<=b.y+b.h)||null}
+function unhook(){}
+// ---------------- Mandos y ratón ----------------
+const ray=new THREE.Raycaster();const tmpM=new THREE.Matrix4();
+const pointers=[];
+function makeRayLine(){const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,-1)]);const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:'#ffffff'}));l.scale.z=5;return l}
+const pole=new THREE.Group();{const p=cyl(.018,2.2,'#2f6fb3',0,0,-1.1,pole);p.rotation.x=Math.PI/2;box(.3,.06,.1,'#e0b400',0,0,-2.2,pole)}pole.visible=false;
+let wristHost=null;
+for(let i=0;i<2;i++){const c=renderer.xr.getController(i);rig.add(c);const line=makeRayLine();c.add(line);
+  const grip=renderer.xr.getControllerGrip(i);rig.add(grip);box(.05,.04,.12,'#2b2b2b',0,0,.02,grip);
+  const P={c,line,pressing:false,hover:null,hit:null,src:null,turnCd:0};pointers.push(P);
+  c.addEventListener('connected',e=>{P.src=e.data;if(e.data.handedness==='left'){attachWrist(c)}else{c.add(pole)}});
+  c.addEventListener('disconnected',()=>{P.src=null});
+  c.addEventListener('selectstart',()=>{P.pressing=true;select(P)});c.addEventListener('selectend',()=>{P.pressing=false})}
+function attachWrist(host){wristHost=host;host.add(WR.mesh);WR.mesh.position.set(0,.07,.06);WR.mesh.rotation.set(-1.0,0,0);WR.mesh.scale.setScalar(1)}
+const mouse={P:{pressing:false,hover:null,hit:null},x:0,y:0,down:false,moved:0,yaw:0,pitch:0,nd:new THREE.Vector2()};
+function hitFor(origin,dir){ray.set(origin,dir);ray.far=60;
+  const cand=qState?[QP.mesh]:pick.filter(m=>{let o=m;while(o){if(!o.visible)return false;o=o.parent}return true}).concat(blockers);
+  const hs=ray.intersectObjects(cand,false);if(!hs.length)return null;const h=hs[0];if(!h.object.userData.root)return {block:true,point:h.point,distance:h.distance};return h}
+function select(P){if(!S.run&&!S.done)return;const h=P.hit;if(!h||h.block)return;const root=h.object.userData.root;
+  if(root.userData.id==='qpanel'){const b=panelClick(QP,h);if(b)qClick(b);return}
+  if(root.userData.id==='wrist'){const b=panelClick(WR,h);if(b&&b.id==='unhook')unhook();return}
+  if(root.userData.id==='endpanel'){const b=panelClick(EP,h);if(b&&b.id==='exit'){const s=renderer.xr.getSession();if(s)s.end()}return}
+  use(root,h.point)}
+// ratón
+const cvs=renderer.domElement;
+function refreshMouseHit(){ray.setFromCamera(mouse.nd,camera);mouse.P.hit=hitFor(ray.ray.origin.clone(),ray.ray.direction.clone())}
+cvs.addEventListener('pointerdown',e=>{mouse.down=true;mouse.moved=0;mouse.x=e.clientX;mouse.y=e.clientY;updMouse(e);refreshMouseHit();
+  const h=mouse.P.hit;if(h&&!h.block&&((h.object.userData.root.userData.id==='mod'&&isStep(3,1))||(['ac','inv'].includes(h.object.userData.root.userData.id))))mouse.P.pressing=true});
+addEventListener('pointermove',e=>{updMouse(e);if(!mouse.down||mouse.P.pressing)return;const dx=e.clientX-mouse.x,dy=e.clientY-mouse.y;mouse.moved+=Math.abs(dx)+Math.abs(dy);mouse.x=e.clientX;mouse.y=e.clientY;
+  mouse.yaw-=dx*.0045;mouse.pitch=Math.max(-1.3,Math.min(1.3,mouse.pitch-dy*.0045));camera.rotation.set(mouse.pitch,mouse.yaw,0,'YXZ')});
+addEventListener('pointerup',e=>{if(mouse.down&&mouse.moved<8&&!S.vr){updMouse(e);refreshMouseHit();select(mouse.P)}mouse.down=false;mouse.P.pressing=false});
+addEventListener('keydown',e=>{if(S.vr||!S.run)return;if(e.key==='ArrowLeft')mouse.yaw+=.12;else if(e.key==='ArrowRight')mouse.yaw-=.12;else if(e.key==='ArrowUp')mouse.pitch=Math.min(1.3,mouse.pitch+.1);else if(e.key==='ArrowDown')mouse.pitch=Math.max(-1.3,mouse.pitch-.1);else return;e.preventDefault();camera.rotation.set(mouse.pitch,mouse.yaw,0,'YXZ')});
+function updMouse(e){mouse.nd.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1)}
+
+function cleanOn(r,dt){if(!S.run||qState||!inReach(r))return;const id=r.userData.id;
+  if(id==='ac'&&isStep(2,0)){S.acClean=Math.min(1,S.acClean+dt/2.2);setDust();if(S.acClean>=1){S.acDone=true;beep(760,.1);toast('Filtro limpio. El aire acondicionado vuelve a enfriar.','ok');next()}}
+  if(id==='inv'&&isStep(4,0)){const i=r.userData.i;if(S.grill[i]>=1)return;S.grill[i]=Math.min(1,S.grill[i]+dt/1.4);setDust();if(S.grill[i]>=1){beep(760,.08);const n=S.grill.filter(g=>g>=1).length;if(n>=3){toast('Rejillas limpias: los inversores ventilan bien.','ok');next()}else{toast(`Rejilla limpia (${n}/3).`,'ok');drawWrist()}}}}
+// ---------------- Bucle ----------------
+let last=performance.now();
+function frame(t){const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;
+  // punteros
+  let tipShown=false;
+  const act=S.vr?pointers.filter(p=>p.src):[mouse.P];
+  if(!S.vr){ray.setFromCamera(mouse.nd,camera);mouse.P.hit=hitFor(ray.ray.origin.clone(),ray.ray.direction.clone())}
+  for(const P of pointers){P.line.visible=!!P.src&&S.vr}
+  for(const P of act){if(S.vr){tmpM.identity().extractRotation(P.c.matrixWorld);const o=new THREE.Vector3().setFromMatrixPosition(P.c.matrixWorld),d=new THREE.Vector3(0,0,-1).applyMatrix4(tmpM);P.hit=hitFor(o,d);
+      P.line.scale.z=P.hit?P.hit.distance:6}
+    const h=P.hit;let col='#ffffff';
+    if(h&&!h.block){const r=h.object.userData.root;const id=r.userData.id;
+      if(id==='qpanel'||id==='wrist'||id==='endpanel'){col='#e39b2f'}
+      else{const ok=id==='spot'||inReach(r);col=ok?'#e39b2f':'#9aa1a5';if(!tipShown&&S.run&&!S.busy){showTip(id==='spot'?r.userData.label:(ok?r.userData.label:r.userData.label+' (lejos)'),h.point,ok);tipShown=true}
+        if(id==='spot'){r.children[0].material=ringHot;setTimeout(()=>r.children[0].material=ringMat,0)}}}
+    if(S.vr)P.line.material.color.set(col);
+    if(!S.vr)cvs.style.cursor=h&&!h.block?'pointer':'grab';
+    // limpieza mantenida
+    if(P.pressing&&h&&!h.block)cleanOn(h.object.userData.root,dt)}
+  if(!tipShown)TT.mesh.visible=false;
+  // giro con joystick
+  if(S.vr)for(const P of pointers){const gp=P.src&&P.src.gamepad;if(!gp)continue;const ax=gp.axes.length>=4?gp.axes[2]:gp.axes[0]||0;P.turnCd-=dt;
+    if(Math.abs(ax)>.7&&P.turnCd<=0&&!S.busy){P.turnCd=.45;const hp=new THREE.Vector3();camera.getWorldPosition(hp);const a=ax>0?-Math.PI/6:Math.PI/6;
+      const v=rig.position.clone().sub(hp);v.applyAxisAngle(new THREE.Vector3(0,1,0),a);rig.position.copy(hp).add(v);rig.position.y=SPOTS[S.spot].y+(rig.position.y-SPOTS[S.spot].y);rig.rotation.y+=a}}
+  // tiempo de juego
+  if(S.run&&!qState){const t0=S.temp;if(!S.acDone)S.temp=Math.min(36,S.temp+dt*.018);else if(S.temp>27.5)S.temp=Math.max(27.5,S.temp-dt*.4);
+    if(!S.hotFail&&S.temp>=35){S.hotFail=true;fail('La sala ha llegado a 35 °C: el BMS limita la potencia de las baterías. La climatización era lo primero.')}
+    if(isStep(2,1)&&S.temp<30){toast('La sala baja de 30 °C.','ok');next();ask('calor',()=>{})}
+    if(Math.floor(t0*10)!==Math.floor(S.temp*10)){drawWrist();drawTherm();drawCtl()}}
+  if(S.run&&!doorTarget&&readyToEnter()){doorTarget=1;toast('Puerta abierta: ya puedes entrar en la sala. Apunta a los círculos del interior.','ok')}
+  if(doorOpen!==doorTarget){doorOpen+=Math.sign(doorTarget-doorOpen)*Math.min(Math.abs(doorTarget-doorOpen),dt*1.2);doorPivot.rotation.y=doorOpen*1.6;if(doorOpen===doorTarget)renderer.shadowMap.needsUpdate=true}
+  if(anim){anim.t+=dt;const k=Math.min(1,anim.t/anim.dur);anim.f(k);if(k>=1){const a=anim;anim=null;a.end()}}
+  else if(S.busy>0&&S.busy<50){S.busy=Math.max(0,S.busy-dt);if(S.busy===0)placeRig(SPOTS[S.spot])}
+  if(toT>0){toT-=dt;if(toT<=0)TO.mesh.visible=false}
+  if(flT>0){flT-=dt;fl.material.opacity=Math.max(0,flT)*.7}else fl.material.opacity=0;
+  // cuerda
+  if(S.hooked){const hp=new THREE.Vector3();camera.getWorldPosition(hp);const waist=hp.clone();waist.y-=.65;const lx=Math.max(5,Math.min(33,hp.x));const top=new THREE.Vector3(lx,LY,LZ);
+    const a=ropeGeo.attributes.position;a.setXYZ(0,top.x,top.y,top.z);a.setXYZ(1,waist.x,waist.y,waist.z);a.needsUpdate=true;rope.visible=true;snap.position.copy(top);snap.visible=true}else{rope.visible=false;snap.visible=false}
+  renderer.render(scene,camera)}
+renderer.setAnimationLoop(frame);
+
+// ---------------- Inicio y final ----------------
+const RK='ekibizi-vr-sala-ranking';
+function getRank(){try{return JSON.parse(localStorage.getItem(RK)||'[]')}catch(e){return[]}}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function rankHTML(r){if(!r.length)return'';return `<p style="margin-top:14px;font-weight:700">Mejores turnos en este dispositivo</p><table>${r.slice(0,5).map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.n)}</td><td>${x.s} puntos</td><td>${x.t}</td></tr>`).join('')}</table>`}
+$('rank0').innerHTML=rankHTML(getRank());
+function begin(vr){S.who=$('who').value.trim()||'Sin nombre';S.vr=vr;S.run=true;S.t0=Date.now();$('startM').hidden=true;
+  if(vr){setTimeout(()=>{if(wristHost){wristHost.add(watch);watch.position.set(0,0,.09);watch.rotation.x=Math.PI/2;watch.visible=!S.joyas}},3200)}
+  if(!vr){camera.add(WR.mesh);WR.mesh.position.set(-.33,-.19,-.6);WR.mesh.rotation.set(0,.2,0);WR.mesh.scale.setScalar(1);$('deskhelp').hidden=false;camera.rotation.set(0,0,0,'YXZ')}
+  if(vr)setTimeout(()=>{if(!wristHost){const p=pointers.find(p=>p.src);if(p)attachWrist(p.c)}},3000);
+  refreshSpots();drawWrist();drawCtl();drawTherm();setTimeout(()=>toast('Empieza por el aviso amarillo junto a la puerta de la sala. Para moverte, apunta a los círculos del suelo.','info','Misión 1: Antes de entrar'),vr?1500:200);beep(520,.1)}
+$('deskBtn').onclick=()=>begin(false);
+$('who').addEventListener('keydown',e=>{if(e.key==='Enter')$('deskBtn').click()});
+if(navigator.xr&&navigator.xr.isSessionSupported){navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok){$('vrBtn').disabled=false;$('xrnote').textContent='Gafas detectadas: pulsa «Entrar en realidad virtual».'}else $('xrnote').textContent='Este navegador no puede abrir la realidad virtual. Puedes jugar en el ordenador.'}).catch(()=>$('xrnote').textContent='No se ha podido comprobar la realidad virtual.')}
+else $('xrnote').textContent=location.protocol!=='https:'&&location.hostname!=='localhost'?'La realidad virtual necesita una dirección https (por ejemplo, GitHub Pages). Puedes jugar en el ordenador.':'Este navegador no admite realidad virtual. Puedes jugar en el ordenador.';
+$('vrBtn').onclick=()=>{navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']}).then(sess=>{renderer.xr.setSession(sess);sess.addEventListener('end',onXREnd);begin(true)}).catch(err=>{$('xrnote').textContent='No se pudo entrar en realidad virtual: '+err.message})};
+function onXREnd(){S.vr=false;camera.position.set(0,1.6,0);if(S.done){$('endM').hidden=false}else if(S.run){begin(false)}}
+// panel final en VR
+const EP=panel(1.2,.9,960,720);scene.add(EP.mesh);EP.mesh.visible=false;EP.mesh.userData.root=EP.mesh;EP.mesh.userData.id='endpanel';pick.push(EP.mesh);
+function finish(){S.run=false;S.done=true;const s=Math.floor((Date.now()-S.t0)/1000),tt=Math.floor(s/60)+' min '+(s%60)+' s';
+  const nota=S.score>=90?'Excelente':S.score>=70?'Bien':S.score>=50?'Suficiente: repasa los fallos':'Hay que repetir el turno';
+  const r=getRank();r.push({n:S.who,s:S.score,t:tt,sec:s});r.sort((a,b)=>b.s-a.s||a.sec-b.sec);try{localStorage.setItem(RK,JSON.stringify(r.slice(0,20)))}catch(e){}
+  const txt=[`Ekibizi VR · Turno en la sala técnica`,`Alumno/grupo: ${S.who}`,`Puntuación: ${S.score}/100 (${nota})`,`Tiempo: ${tt} · Temperatura final de la sala: ${S.temp.toFixed(1)} °C`,`Fallos de seguridad: ${S.errors.length}`,...S.errors.map(e=>'  - '+e),`Respuestas incorrectas: ${S.wrong.length}`,...S.wrong.map(e=>'  - '+e)].join('\n');
+  $('endBox').innerHTML=`<div class="eb">Turno terminado</div><h1>${esc(S.who)}</h1><div class="big">${S.score}<span style="font-size:22px;color:#4f625c">/100</span></div><p><b>${nota}</b> · ${tt}</p>
+  <table><tr><th>Fallos de seguridad</th><td>${S.errors.length?S.errors.map(e=>'• '+esc(e)).join('<br>'):'Ninguno'}</td></tr><tr><th>Respuestas incorrectas</th><td>${S.wrong.length?S.wrong.map(e=>'• '+esc(e)).join('<br>'):'Ninguna'}</td></tr></table>
+  <pre id="sumtxt" tabindex="0">${esc(txt)}</pre><div class="row"><button class="primary" id="cp">Copiar resumen</button><button class="ghost" id="again">Jugar otra vez</button></div><p id="cpm" role="status"></p>${rankHTML(r)}`;
+  $('cp').onclick=()=>{const ok=()=>$('cpm').textContent='Copiado.',sel=()=>{const g=document.createRange();g.selectNodeContents($('sumtxt'));const z=getSelection();z.removeAllRanges();z.addRange(g);$('cpm').textContent='Seleccionado: pulsa Ctrl+C.'};try{navigator.clipboard.writeText(txt).then(ok,sel)}catch(e){sel()}};
+  $('again').onclick=()=>location.reload();
+  beep(880,.3);TO.mesh.visible=false;
+  if(S.vr){const x=EP.x;x.clearRect(0,0,960,720);rrect(x,0,0,960,720,30,'rgba(255,253,247,.98)');x.textAlign='center';x.textBaseline='alphabetic';x.fillStyle='#a35f00';x.font='bold 28px Arial';x.fillText('TURNO TERMINADO',480,80);
+    x.fillStyle='#1f6e63';x.font='bold 150px Arial';x.fillText(String(S.score),480,250);x.fillStyle='#14302b';x.font='bold 40px Arial';x.fillText(nota,480,320);x.font='30px Arial';x.fillText(`Fallos de seguridad: ${S.errors.length} · Respuestas incorrectas: ${S.wrong.length}`,480,390);x.fillText('Al salir verás el resumen completo y el ranking.',480,450);
+    rrect(x,300,540,360,90,20,'#1f6e63');x.fillStyle='#f6f3ea';x.font='bold 36px Arial';x.fillText('Salir de la RV',480,598);EP.btn=[{id:'exit',x:300,y:540,w:360,h:90}];EP.tx.needsUpdate=true;placeFront(EP.mesh,1.4,-.05);EP.mesh.visible=true}
+  else $('endM').hidden=false;drawWrist()}
+drawWrist();refreshSpots();
+drawWrist();refreshSpots();drawCtl();drawTherm();
+window.__g={hov:()=>{const h=mouse.P.hit;if(!h||h.block)return h?'block':null;const r=h.object.userData.root;return r.userData.id+':'+(r.userData.spot||'')},S,SPOTS,Q,use,moveTo,qClick,get qState(){return qState},pick,step:frame,cleanOn,getLast:()=>lastToast,
+  byId:(id,i)=>pick.map(m=>m.userData.root).find(r=>r.userData.id===id&&(i===undefined||r.userData.i===i))};
+})();
+</script>
+</body></html>

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cubierta Ekibizi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* VOICE everyday: a training walk-through for electricians and maintenance staff
+   IDEA the real technical room of the Lunsar hospital, built from the one photo, walked like a site visit
+   PICTURE the 3D room filling the screen; equipment answers when you point at it
+   COLOUR yellow plaster walls and grey cabinets from the photo; UI in hospital green with solar amber accent
+   TYPE Space Grotesk headings + Inter text
+   LAYOUT full-screen scene; slim bar on top, info card on the right (bottom sheet on phones), walk pad bottom-left */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1e6,#0f1d1a);--panel:light-dark(#fffdf7,#162925);--ink:light-dark(#14302b,#e8efeb);--muted:light-dark(#56655f,#a1b3ac);--line:light-dark(#dcd5c3,#2b433d);--teal:light-dark(#1f6e63,#56b5a5);--onteal:light-dark(#f6f3ea,#0f1d1a);--amber:#e39b2f;--warn:light-dark(#a35f00,#e5a84b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,Arial,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr)}
+#bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));padding-top:max(10px,env(safe-area-inset-top,0px));background:var(--panel);border-bottom:1px solid var(--line);z-index:3}
+#bar h1{font:700 20px/1.1 "Space Grotesk",Arial,sans-serif;margin:0;letter-spacing:-.01em}
+#bar .sub{color:var(--muted);font-size:13px}
+.grp{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.grp button{border:0;background:var(--panel);color:var(--ink);font:600 13px Inter,Arial,sans-serif;padding:0 12px;min-height:36px;cursor:pointer}
+.grp button[aria-pressed=true]{background:var(--teal);color:var(--onteal)}
+.grp button+button{border-left:1px solid var(--line)}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 13px Inter,Arial,sans-serif;padding:0 12px;min-height:36px;border-radius:8px;cursor:pointer}
+.btn.vr{background:var(--amber);color:#14302b;border-color:var(--amber)}
+button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.spacer{flex:1}
+#stage{position:relative;overflow:hidden;background:#1a1f1d}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#stage canvas.drag{cursor:grabbing}
+#views{position:absolute;left:12px;top:12px;right:12px;display:flex;gap:6px;flex-wrap:wrap;z-index:2;pointer-events:none}
+#views button{pointer-events:auto;border:0;border-radius:999px;background:rgba(255,253,247,.92);color:#14302b;font:600 13px Inter,Arial,sans-serif;padding:0 12px;min-height:34px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+#views button[aria-pressed=true]{background:#1f6e63;color:#f6f3ea}
+#pad{position:absolute;left:max(12px,env(safe-area-inset-left,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,46px);gap:6px;z-index:2}
+#pad button{border:0;border-radius:10px;background:rgba(255,253,247,.9);color:#14302b;font:700 18px Inter,Arial,sans-serif;cursor:pointer;touch-action:none;user-select:none}
+#pad button:active{background:#e39b2f}
+#hint{position:absolute;left:180px;bottom:14px;right:14px;color:#f6f3ea;font-size:13px;text-shadow:0 1px 3px #000;z-index:2;pointer-events:none}
+#card{position:absolute;right:12px;top:58px;width:min(340px,calc(100% - 24px));max-height:calc(100% - 70px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:16px;z-index:2;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+#card h2{font:700 20px/1.15 "Space Grotesk",Arial,sans-serif;margin:0 0 4px;padding-right:36px}
+#card .tag{display:inline-block;font-size:12px;font-weight:600;color:var(--onteal);background:var(--teal);border-radius:999px;padding:2px 9px;margin-bottom:8px}
+#card h3{font:600 14px Inter,Arial,sans-serif;margin:12px 0 4px}
+#card ul{margin:0;padding-left:18px}
+#card li{margin:2px 0}
+#card .risk{border-left:3px solid var(--warn);padding:6px 10px;margin-top:12px;background:color-mix(in srgb,var(--warn) 10%,transparent);border-radius:4px}
+#card .x{position:absolute;right:10px;top:10px;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--ink);font-size:20px;cursor:pointer}
+#card .note{color:var(--muted);font-size:13px;margin-top:12px}
+#msg{position:absolute;left:50%;top:60px;transform:translateX(-50%);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14px;z-index:4;max-width:min(520px,calc(100% - 24px))}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:#f6f3ea;font:600 15px Inter,Arial,sans-serif}
+@media (max-width:600px){#bar .sub{display:none}#card{top:auto;bottom:0;right:0;width:100%;max-height:52%;border-radius:14px 14px 0 0;padding-bottom:max(16px,env(safe-area-inset-bottom,0px))}#hint{display:none}#views{right:12px}}
+</style>
+<div id="app">
+  <header id="bar">
+    <div><h1>Cubierta del hospital</h1><div class="sub">Hospital San Juan de Dios · Lunsar · instalación fotovoltaica y seguridad en altura</div></div>
+    <div class="spacer"></div>
+    <button class="btn" id="lbl" aria-pressed="true">Etiquetas</button>
+    <button class="btn vr" id="vr" hidden style="display:none">Entrar en RV</button>
+  </header>
+  <div id="stage">
+    <div id="load">Cargando el modelo 3D…</div>
+    <div id="views" role="group" aria-label="Vistas"></div>
+    <div id="pad" aria-label="Moverse">
+      <span></span><button data-k="f" aria-label="Avanzar">▲</button><span></span>
+      <button data-k="l" aria-label="Girar a la izquierda">◀</button><button data-k="b" aria-label="Retroceder">▼</button><button data-k="r" aria-label="Girar a la derecha">▶</button>
+    </div>
+    <div id="hint">Arrastra para mirar · W A S D o flechas para caminar · toca un elemento para ver cómo se mantiene</div>
+    <aside id="card" hidden aria-live="polite"></aside>
+    <div id="msg" hidden></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const stage=$('#stage');
+if(!window.THREE){ $('#load').textContent='No se ha podido cargar el motor 3D. Comprueba la conexión y recarga la página.'; }
+else start();
+
+function start(){
+$('#load').remove();
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+stage.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#2a2f2c');
+const cam=new THREE.PerspectiveCamera(68,1,0.05,200);
+const rig=new THREE.Group(); rig.add(cam); scene.add(rig);
+cam.position.y=1.6;
+
+/* ---------- texturas ---------- */
+const R=(s=>()=>(s=s*16807%2147483647)/2147483647)(11);
+function tex(w,h,draw,rx=1,ry=1){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t;}
+function noise(base,amt,n){return (x,w,h)=>{x.fillStyle=base;x.fillRect(0,0,w,h);for(let i=0;i<n;i++){const a=R();x.fillStyle=`rgba(${a<.5?0:255},${a<.5?0:255},${a<.5?0:255},${R()*amt})`;x.fillRect(R()*w,R()*h,1+R()*3,1+R()*3);}};}
+const tWall=tex(256,256,noise('#d9c56f',.08,3000),3,1.5);
+const tFloor=tex(256,256,noise('#a5a29a',.12,4000),4,4);
+const tCeil=tex(256,256,noise('#bdbab2',.12,3500),3,3);
+const tBat=tex(128,128,(x,w,h)=>{x.fillStyle='#e6e7e4';x.fillRect(0,0,w,h);x.fillStyle='#c9cbc7';x.fillRect(0,h-4,w,4);
+  x.fillStyle='#9a9d99';for(let r=0;r<4;r++)for(let c=0;c<9;c++)x.fillRect(14+c*5,24+r*5,3,3);
+  x.fillStyle='#fdfdfb';x.strokeStyle='#8b8e8a';x.lineWidth=2;[[20,74],[78,74]].forEach(([a,b])=>{x.fillRect(a,b,30,14);x.strokeRect(a,b,30,14);x.fillStyle='#55585a';x.fillRect(a+5,b+5,20,5);x.fillStyle='#fdfdfb';});});
+const tPanel=tex(128,64,(x,w,h)=>{x.fillStyle='#1b2c4d';x.fillRect(0,0,w,h);x.strokeStyle='rgba(190,210,240,.35)';for(let i=1;i<12;i++){x.beginPath();x.moveTo(i*w/12,0);x.lineTo(i*w/12,h);x.stroke();}for(let j=1;j<6;j++){x.beginPath();x.moveTo(0,j*h/6);x.lineTo(w,j*h/6);x.stroke();}x.strokeStyle='#c9ced6';x.lineWidth=4;x.strokeRect(0,0,w,h);});
+const tRoof=tex(64,64,(x,w,h)=>{x.fillStyle='#8b4a37';x.fillRect(0,0,w,h);for(let i=0;i<w;i+=8){x.fillStyle='rgba(0,0,0,.2)';x.fillRect(i,0,3,h);x.fillStyle='rgba(255,220,200,.1)';x.fillRect(i+4,0,2,h);}},24,8);
+const tWarn=tex(64,64,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='#f2c200';x.beginPath();x.moveTo(32,4);x.lineTo(60,58);x.lineTo(4,58);x.closePath();x.fill();x.strokeStyle='#111';x.lineWidth=4;x.stroke();x.fillStyle='#111';x.beginPath();x.moveTo(34,18);x.lineTo(24,38);x.lineTo(33,38);x.lineTo(28,52);x.lineTo(42,32);x.lineTo(33,32);x.closePath();x.fill();});
+const tScreen=tex(64,48,(x,w,h)=>{x.fillStyle='#0d2633';x.fillRect(0,0,w,h);x.fillStyle='#56b5a5';x.fillRect(6,8,30,6);x.fillStyle='#e39b2f';x.fillRect(6,20,20,5);x.fillStyle='#cfe3ea';x.fillRect(6,31,40,4);x.fillRect(40,8,16,16);});
+
+const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:o.r??.8,metalness:o.m??0,map:o.map||null,transparent:!!o.t,emissive:'#000'});
+const box=(w,h,d,mat,x,y,z,parent=scene)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);parent.add(m);return m;};
+
+/* ---------- sala (8 × 6,5 × 3 m) ---------- */
+const W=8,D=6.5,H=3;
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(W,D),M('#ffffff',{map:tFloor,r:.95}));fl.rotation.x=-Math.PI/2;scene.add(fl);
+const ce=new THREE.Mesh(new THREE.PlaneGeometry(W,D),M('#ffffff',{map:tCeil}));ce.rotation.x=Math.PI/2;ce.position.y=H;scene.add(ce);
+const wallM=M('#ffffff',{map:tWall,r:.95});
+box(W,H,.2,wallM,0,H/2,-D/2-.1);box(W,H,.2,wallM,0,H/2,D/2+.1);box(.2,H,D,wallM,-W/2-.1,H/2,0);
+// pared derecha con ventana
+box(.2,1.3,D,wallM,W/2+.1,.65,0);box(.2,.5,D,wallM,W/2+.1,2.75,0);box(.2,1.2,3.8,wallM,W/2+.1,1.9,-1.35);box(.2,1.2,1.2,wallM,W/2+.1,1.9,2.65);
+const glass=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.2),new THREE.MeshBasicMaterial({color:'#dfeef2'}));glass.rotation.y=-Math.PI/2;glass.position.set(W/2+.05,1.9,1.3);scene.add(glass);
+for(let i=0;i<5;i++)box(.03,1.2,.03,M('#5c5f5c'),W/2,1.9,.6+i*.35);
+// viga y pilares
+box(W,.35,.4,M('#c4c1b8',{map:tCeil}),0,H-.17,-.9);
+box(.4,H,.4,wallM,.25,H/2,-2.1);box(.45,H,.45,wallM,3.35,H/2,2.0);
+// zócalo verde (manguera del suelo)
+const hose=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,2.4,8),M('#1f6b5a'));hose.rotation.z=Math.PI/2;hose.position.set(-2.7,.05,-2.9);scene.add(hose);
+
+/* ---------- luz ---------- */
+scene.add(new THREE.HemisphereLight('#fff7e6','#6b6455',.75));
+const sun=new THREE.DirectionalLight('#fff3d9',.55);sun.position.set(6,4,2);scene.add(sun);
+const lamp=new THREE.PointLight('#fff1d6',.6,14);lamp.position.set(0,2.8,.5);scene.add(lamp);
+
+/* ---------- equipos ---------- */
+const INFO={
+ cuadro:{t:'Cuadro general de baja tensión',g:'Protecciones',f:'Reparte la energía a los circuitos del hospital y aloja interruptores, diferenciales y protecciones contra sobretensiones.',r:['Señal de riesgo eléctrico visible y puerta cerrada','Interruptores en su posición y diferenciales probados con el botón de test (mensual)','Sin calentamientos ni olor a quemado; termografía si hay cámara'],k:'Trabaja siempre con las cinco reglas de oro: corte, bloqueo, verificación de ausencia de tensión, puesta a tierra y señalización.'},
+ fv:{t:'Inversor fotovoltaico',g:'Inversores',f:'Convierte la corriente continua de los módulos de la cubierta en alterna y la entrega a la red interna del hospital.',r:['Pantalla sin códigos de error y producción coherente con el sol del día','Rejillas de ventilación limpias de polvo del harmatán','Conexiones de continua apretadas y sin marcas de calor'],k:'Aunque esté apagado, los cables que llegan de los módulos siguen en tensión mientras haya luz.'},
+ ivb:{t:'Inversor-cargador de baterías',g:'Inversores',f:'Forma la red eléctrica del hospital a partir de las baterías y las carga con la energía solar. Trabajan en grupo, repartidos por fases.',r:['Luces de estado en verde y sin alarmas en el controlador','Ventilador limpio y sin ruidos extraños','Reparto de carga equilibrado entre fases L1, L2 y L3'],k:'Tiene tensión de baterías en el lado de continua y 400 V en el de alterna a la vez.'},
+ bat:{t:'Baterías de litio (LiFePO₄)',g:'Almacenamiento',f:'Guardan la energía del día para la noche y la reserva para quirófanos, UCI, urgencias y vacunas.',r:['Temperatura de la sala por debajo de 30 °C','Estado de carga y alarmas del BMS en el controlador','Tornillería de bornes y tapas en su sitio'],k:'Un cortocircuito en los bornes libera mucha energía: herramienta aislada y anillos o relojes fuera.'},
+ barras:{t:'Barras de distribución de continua',g:'Cableado',f:'Barras de cobre que reúnen el cableado de baterías e inversores-cargadores, con fusibles en cada salida.',r:['Fusibles del calibre correcto y sin oxidación','Terminales apretados al par indicado','Cables ordenados y sin roces en el bastidor'],k:'Corriente continua de gran intensidad: no se trabaja en tensión.'},
+ ctl:{t:'Controlador y monitorización',g:'Control',f:'Reúne los datos de inversores y baterías, gestiona el deslastre de cargas y envía la información a la monitorización remota que se consulta desde Euskadi.',r:['Pantalla encendida y con conexión a internet','Alarmas revisadas y anotadas','Hora y ajustes de deslastre correctos'],k:'Es el punto de partida de cualquier asistencia remota: técnico y electricista miran los mismos datos.'},
+ marco:{t:'Bastidor metálico',g:'Estructura',f:'Estructura de acero que sostiene inversores, controlador y barras de distribución.',r:['Anclaje al suelo firme','Puesta a tierra del bastidor conectada','Sin óxido en uniones'],k:''},
+ clima:{t:'Climatización de la sala',g:'Almacenamiento',f:'Mantiene las baterías y la electrónica por debajo de 30 °C. Forma parte de la propuesta sin diésel.',r:['Filtros limpios','Desagüe sin goteos sobre equipos','Consigna de temperatura correcta'],k:''},
+ mod:{t:'Módulos fotovoltaicos en cubierta',g:'Generación solar',f:'Pegados a la chapa en el faldón ESE con raíles de aluminio. Producen corriente continua siempre que hay luz.',r:['Limpieza tras el harmatán (Protocolo EKI), a primera hora y sin agua fría sobre vidrio caliente','Sin roturas, puntos calientes ni sombras nuevas','Raíles y grapas apretados tras cada tormenta'],k:'Trabajo en altura sobre chapa: línea de vida, arnés y nunca pisar los módulos.'},
+ string:{t:'Caja de string',g:'Protecciones',f:'En el hastial, bajo la cubierta: agrupa las series de módulos con fusibles y un seccionador de continua antes de bajar a la sala técnica.',r:['Envolvente IP66 cerrada y sin agua dentro','Fusibles revisados tras alarmas de string','Seccionador maniobrable'],k:'Abrir el seccionador no quita la tensión del lado de los módulos.'},
+ rayo:{t:'Pararrayos y bajante',g:'Protecciones',f:'Protege el edificio y la instalación de las tormentas eléctricas del monzón.',r:['Bajante continua hasta la toma de tierra','Medida de tierra anual (objetivo ≤ 10 Ω)','Revisión después de cada tormenta fuerte'],k:'No subir a la cubierta con tormenta en la zona.'},
+ linea:{t:'Línea de vida',g:'Seguridad',f:'Cable de acero en la cumbrera al que se engancha el arnés para trabajar sobre la chapa.',r:['Anclajes firmes y sin óxido','Cable tenso y sin hilos rotos','Revisión anual por persona competente'],k:'Nunca subir sin arnés enganchado ni con la chapa mojada.'},
+ acceso:{t:'Escalera de acceso',g:'Seguridad',f:'Acceso fijo a la cubierta por el hastial oeste, lejos del cableado.',r:['Peldaños firmes y sin óxido','Zona inferior despejada','Acceso cerrado a personas no autorizadas'],k:'Subir con tres puntos de apoyo y sin herramientas en las manos.'},
+ bandeja:{t:'Bandeja portacables con tapa',g:'Cableado',f:'Protege el cable solar del sol, la lluvia y los roedores en el recorrido hasta la sala técnica.',r:['Tapa colocada','Sin cables pisados ni aislamiento agrietado','Pasamuros sellados'],k:''},
+};
+const picks=[], labels=[];
+let equip=new THREE.Group(); scene.add(equip);
+function tag(m,key){m.userData.key=key;m.traverse(o=>{if(o.isMesh){o.userData.key=key;picks.push(o);}});return m;}
+function label(text,x,y,z,parent){const c=document.createElement('canvas');const ctx=c.getContext('2d');ctx.font='600 30px Inter,Arial';const w=Math.ceil(ctx.measureText(text).width)+28;c.width=w;c.height=48;
+  ctx.fillStyle='rgba(20,48,43,.88)';ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(w-10,0);ctx.quadraticCurveTo(w,0,w,10);ctx.lineTo(w,38);ctx.quadraticCurveTo(w,48,w-10,48);ctx.lineTo(10,48);ctx.quadraticCurveTo(0,48,0,38);ctx.lineTo(0,10);ctx.quadraticCurveTo(0,0,10,0);ctx.fill();
+  ctx.fillStyle='#f6f3ea';ctx.font='600 30px Inter,Arial';ctx.textBaseline='middle';ctx.fillText(text,14,25);
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));s.scale.set(w/48*.16,.16,1);s.position.set(x,y,z);s.renderOrder=10;(parent||scene).add(s);labels.push(s);return s;}
+
+function batStack(x,z,ry=0){const g=new THREE.Group();const mat=M('#ffffff',{map:tBat,r:.6});const side=M('#d9dbd7',{r:.6});
+  for(let i=0;i<4;i++){const m=box(.56,.4,.46,[side,side,side,side,mat,side],0,.08+.2+i*.405,0,g);}
+  box(.5,.06,.4,M('#8b8e8a'),0,.03,0,g);g.position.set(x,0,z);g.rotation.y=ry;equip.add(g);return tag(g,'bat');}
+function wallBox(w,h,d,col,x,y,z,key,ry=0,front){const g=new THREE.Group();const b=box(w,h,d,M(col,{r:.5,m:.1}),0,0,0,g);
+  if(front)front(g,w,h,d);g.position.set(x,y,z);g.rotation.y=ry;equip.add(g);return tag(g,key);}
+const blueFront=(g,w,h,d)=>{box(w*.9,h*.06,.005,M('#c62828'),0,h*.18,d/2+.003,g);box(w*.5,h*.08,.005,M('#f2f2f2'),0,-h*.25,d/2+.003,g);};
+const greyFront=(g,w,h,d)=>{box(w*.98,h*.18,.005,M('#3d4144'),0,-h*.4,d/2+.003,g);box(w*.25,h*.08,.005,M('#c62828'),w*.2,h*.3,d/2+.003,g);box(w*.12,h*.1,.006,M('#0d2633'),-w*.25,h*.3,d/2+.004,g);};
+
+function build(mode){
+  scene.remove(equip);picks.length=0;labels.forEach(l=>l.parent&&l.parent.remove(l));labels.length=0;
+  equip=new THREE.Group();scene.add(equip);
+  const pro=mode==='pro';
+  // cuadro general
+  wallBox(1.0,2.05,.45,'#d7dbd9',-2.9,1.03,-3.0,'cuadro',0,(g,w,h,d)=>{const s=new THREE.Mesh(new THREE.PlaneGeometry(.14,.14),new THREE.MeshBasicMaterial({map:tWarn,transparent:true}));s.position.set(.05,-.25,d/2+.004);g.add(s);box(.02,.25,.03,M('#9da2a0'),.42,0,d/2+.01,g);});
+  label('Cuadro general',-2.9,2.25,-2.75);
+  // inversores FV en pared trasera
+  const nFv=pro?5:2;for(let i=0;i<nFv;i++){const x=-1.85+(i%3)*.62,y=i<3?1.55:.85;wallBox(.48,.62,.22,'#b6babc',x,y,-3.13+.11,'fv',0,greyFront);}
+  label(pro?'Inversores FV (5)':'Inversores FV',-1.25,2.05,-2.85);
+  box(.35,.22,.12,M('#f2f2f0'),-2.2,.4,-3.0,equip);
+  // inversores-cargadores
+  const spots=[[-.75,1.45,-3.03,0],[ .75,1.35,-3.03,0],[1.2,1.35,-3.03,0],[1.65,1.35,-3.03,0],[1.05,2.35,-2.1,0],[1.6,2.35,-2.1,0],[3.0,1.45,-1.55,-Math.PI/2],[2.25,1.35,-3.03,0],[2.7,1.35,-3.03,0]];
+  const nIv=pro?9:6;spots.slice(0,nIv).forEach(([x,y,z,ry])=>wallBox(.36,.62,.24,'#1f6fc4',x,y,z,'ivb',ry,blueFront));
+  label(pro?'Inversores-cargadores (9)':'Inversores-cargadores',1.2,2.75,-2.4);
+  // bastidor negro con barras
+  const fr=new THREE.Group();const blk=M('#1b1d1f',{r:.5,m:.3});
+  [[.55,-2.0],[3.05,-2.0],[3.05,-1.2]].forEach(([x,z])=>box(.08,2.7,.08,blk,x,1.35,z,fr));
+  box(2.6,.08,.08,blk,1.8,2.65,-2.0,fr);box(2.6,.08,.08,blk,1.8,2.05,-2.0,fr);box(2.6,.06,.06,blk,1.8,1.05,-2.0,fr);
+  box(.08,.08,.9,blk,3.05,2.65,-1.6,fr);box(.08,.08,1.0,blk,3.05,.04,-1.6,fr);
+  equip.add(fr);tag(fr,'marco');
+  const bb=new THREE.Group();const cu=M('#b87333',{r:.35,m:.8});
+  for(let i=0;i<3;i++)box(1.9,.05,.01,cu,1.75,.95+i*.07,-1.95,bb);
+  for(let i=0;i<6;i++){box(.06,.12,.06,M(i%2?'#c62828':'#1b1d1f'),.95+i*.32,1.2,-1.92,bb);
+    const c=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1.0,6),M('#111'));c.position.set(.95+i*.32,.45,-1.9+(i%3)*.05);bb.add(c);}
+  equip.add(bb);tag(bb,'barras');label('Barras de continua',1.75,.72,-1.7);
+  // panel negro con controlador
+  wallBox(.95,.95,.03,'#151617',2.1,1.65,-1.98,'ctl',0,(g)=>{const s=box(.26,.2,.04,M('#f4f4f2'),-.1,.12,.03,g);const sc=new THREE.Mesh(new THREE.PlaneGeometry(.2,.13),new THREE.MeshBasicMaterial({map:tScreen}));sc.position.set(-.1,.12,.052);g.add(sc);box(.2,.16,.05,M('#f4f4f2'),.25,.2,.03,g);});
+  label('Controlador',2.1,2.25,-1.85);
+  // baterías: como en la foto, y 3 pilas más en la propuesta
+  const bs=[[-1.5,-1.9],[-.85,-1.9],[-.75,-.75],[-.1,-.75],[3.45,-1.0],[3.45,-.3],[3.45,.4]];
+  if(pro)bs.push([-1.5,-.75],[-2.15,-.75],[-2.15,-1.9]);
+  bs.forEach(([x,z],i)=>batStack(x,z,i>=4&&i<7?-Math.PI/2:0));
+  label(pro?'Baterías LiFePO₄ (10 pilas)':'Baterías LiFePO₄',-.45,1.95,-.75);
+  // climatización en la propuesta
+  if(pro){wallBox(1.0,.32,.22,'#f3f3f0',-3.88,2.45,-.6,'clima',Math.PI/2,(g,w,h,d)=>box(w*.9,.03,.01,M('#9aa0a0'),0,-h*.3,d/2+.006,g));label('Climatización',-3.6,2.8,-.6);}
+  applyLabels();
+}
+
+const roomMeshes=scene.children.filter(o=>o.isMesh);
+/* ---------- cubierta: un ala del hospital a escala real ---------- */
+const RX=30, T=14*Math.PI/180, HALF=7, EAVE=7, RIDGE=EAVE+HALF*Math.tan(T), LEN=(HALF+.5)/Math.cos(T), L=24;
+const out=new THREE.Group();scene.add(out);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const sh=(o,c=true,r=true)=>{o.traverse(m=>{if(m.isMesh){m.castShadow=c;m.receiveShadow=r;}});return o;};
+// cielo
+const tSky=tex(8,256,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#5c9fd6');g.addColorStop(.45,'#a9d2ec');g.addColorStop(.52,'#e9eee6');g.addColorStop(1,'#c9b590');x.fillStyle=g;x.fillRect(0,0,w,h);});
+const sky=new THREE.Mesh(new THREE.SphereGeometry(160,24,16),new THREE.MeshBasicMaterial({map:tSky,side:THREE.BackSide,fog:false}));sky.position.set(RX,0,0);out.add(sky);
+// suelo de laterita con hierba
+const tGround=tex(256,256,(x,w,h)=>{x.fillStyle='#a8673d';x.fillRect(0,0,w,h);for(let i=0;i<2600;i++){x.fillStyle=R()<.5?'rgba(80,40,20,.18)':'rgba(230,170,120,.15)';x.fillRect(R()*w,R()*h,2,2);}for(let i=0;i<40;i++){x.fillStyle='rgba(110,140,60,.55)';x.beginPath();x.arc(R()*w,R()*h,6+R()*16,0,7);x.fill();}},10,10);
+const gr=new THREE.Mesh(new THREE.PlaneGeometry(240,240),M('#ffffff',{map:tGround,r:1}));gr.rotation.x=-Math.PI/2;gr.position.set(RX,-.02,0);gr.receiveShadow=true;out.add(gr);
+// fachada con dos plantas de ventanas enrejadas
+const tFac=tex(256,256,(x,w,h)=>{x.fillStyle='#cfe8de';x.fillRect(0,0,w,h);x.fillStyle='rgba(0,0,0,.08)';x.fillRect(0,h-16,w,16);
+  for(let f=0;f<2;f++){const y0=h-(f+1)*128+30;[28,150].forEach(x0=>{x.fillStyle='#6b4a3a';x.fillRect(x0,y0,74,64);x.strokeStyle='#3d2b22';x.lineWidth=3;for(let k=1;k<5;k++){x.beginPath();x.moveTo(x0+k*14.8,y0);x.lineTo(x0+k*14.8,y0+64);x.stroke();}x.beginPath();x.moveTo(x0,y0+32);x.lineTo(x0+74,y0+32);x.stroke();});x.fillStyle='rgba(0,0,0,.07)';x.fillRect(0,h-(f+1)*128+112,w,5);}},L/6,1);
+const wallFac=M('#ffffff',{map:tFac,r:.95}),wallPl=M('#cfe8de',{r:.95});
+const bld=box(L,EAVE,HALF*2,[wallPl,wallPl,wallPl,wallPl,wallFac,wallFac],RX,EAVE/2,0,out);sh(bld,true,true);
+const tri=new THREE.Shape();tri.moveTo(-HALF,0);tri.lineTo(HALF,0);tri.lineTo(0,RIDGE-EAVE);tri.lineTo(-HALF,0);
+[1,-1].forEach(s=>{const g=new THREE.Mesh(new THREE.ShapeGeometry(tri),new THREE.MeshStandardMaterial({color:'#cfe8de',side:THREE.DoubleSide,roughness:.95}));g.rotation.y=Math.PI/2;g.position.set(RX+s*L/2,EAVE,0);out.add(g);});
+// chapa grecada de verdad, en los dos faldones
+const tRust=tex(256,64,(x,w,h)=>{x.fillStyle='#8f4a34';x.fillRect(0,0,w,h);for(let i=0;i<90;i++){x.fillStyle=R()<.6?'rgba(60,25,15,.25)':'rgba(190,120,80,.22)';x.fillRect(R()*w,R()*h,1+R()*4,6+R()*30);}},4,1);
+function corrugated(w,len){const g=new THREE.PlaneGeometry(w,len,Math.round(w/.2)*6,1);const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,.025*Math.sin(p.getX(i)/.2*Math.PI*2));g.computeVertexNormals();return g;}
+const sheetM=M('#ffffff',{map:tRust,r:.6,m:.35});
+const ese=new THREE.Group();ese.position.set(RX,RIDGE,0);ese.rotation.x=T;out.add(ese);
+const ono=new THREE.Group();ono.position.set(RX,RIDGE,0);ono.rotation.set(T,Math.PI,0,'YXZ');out.add(ono);
+[ese,ono].forEach(g=>{const s=new THREE.Mesh(corrugated(L+.8,LEN),sheetM);s.rotation.x=-Math.PI/2;s.position.z=LEN/2;s.receiveShadow=true;s.castShadow=true;g.add(s);
+  box(L+.8,.12,.14,M('#7d8487',{m:.6,r:.4}),0,-.05,LEN+.02,g);});
+box(L+.8,.08,.42,M('#7a3e2c',{m:.3,r:.6}),RX,RIDGE+.04,0,out);
+// módulos en el faldón ESE: dos bloques con pasillo central de mantenimiento
+const alu=M('#c3c9cd',{m:.7,r:.35}),cells=M('#ffffff',{map:tPanel,r:.25,m:.3});
+const modM=[alu,alu,cells,alu,alu,alu],modG=new THREE.BoxGeometry(1.134,.035,1.909);
+const mods=new THREE.Group();ese.add(mods);
+const rowsZ=[1.35,3.3,5.25];
+rowsZ.forEach(z=>{[-1,1].forEach(side=>{const x0=side<0?-11.2:.9;
+  for(const dz of[-.55,.55])box(8*1.16+.2,.045,.045,M('#9ea7ad',{m:.7,r:.4}),x0+4*1.16-.58,.03,z+dz,mods);
+  for(let c=0;c<8;c++){const m=new THREE.Mesh(modG,modM);m.position.set(x0+c*1.16,.09,z);mods.add(m);
+    for(const dz of[-.55,.55])box(.04,.05,.06,M('#d7dbde',{m:.7}),x0+c*1.16+.58,.1,z+dz,mods);}});});
+sh(mods);
+// línea de vida en la cumbrera
+const life=new THREE.Group();for(let x=-10;x<=10;x+=5)box(.08,.55,.08,M('#e0b400',{m:.4}),RX+x,RIDGE+.3,0,life);
+const cab=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,20,6),M('#b9bec2',{m:.8,r:.3}));cab.rotation.z=Math.PI/2;cab.position.set(RX,RIDGE+.52,0);life.add(cab);out.add(sh(life));
+// bandeja de cable: baja por el faldón y por el hastial hasta la sala técnica
+const tray=new THREE.Group();const trayS=box(.25,.1,6.6,M('#a9aeb0',{m:.6,r:.4}),11.75,.06,4.1,ese);
+const trayV=box(.12,EAVE-.3,.25,M('#a9aeb0',{m:.6,r:.4}),RX+L/2+.08,(EAVE-.3)/2,6.4,out);tray.add(trayV);out.add(tray);
+const sbx=new THREE.Group();box(.25,.55,.5,M('#d3d6d4',{r:.5}),0,0,0,sbx);box(.01,.08,.3,M('#3d4144'),.13,-.18,0,sbx);sbx.position.set(RX+L/2+.14,5.4,5.3);out.add(sh(sbx));
+// pararrayos con bajante y arqueta de tierra
+const rod=new THREE.Group();const mast=new THREE.Mesh(new THREE.CylinderGeometry(.03,.05,3,8),M('#c8b07a',{m:.8,r:.3}));mast.position.set(RX-L/2+.5,RIDGE+1.5,0);rod.add(mast);
+const tip=new THREE.Mesh(new THREE.ConeGeometry(.08,.3,8),M('#c8b07a',{m:.8,r:.3}));tip.position.set(RX-L/2+.5,RIDGE+3.1,0);rod.add(tip);
+box(.03,.03,LEN,M('#b87333',{m:.8,r:.35}),L/2-.45,.05,LEN/2,ono);
+box(.04,EAVE,.04,M('#b87333',{m:.8,r:.35}),RX-L/2-.06,EAVE/2,-HALF-.3,rod);
+box(.5,.06,.5,M('#5f6366'),RX-L/2-.4,.03,-HALF-.6,rod);out.add(sh(rod));
+// escalera de acceso en el hastial oeste
+const lad=new THREE.Group();[-.22,.22].forEach(dz=>box(.05,EAVE+1,.05,M('#9aa1a5',{m:.7}),RX-L/2-.12,(EAVE+1)/2,4+dz,lad));
+for(let y=.3;y<EAVE+.9;y+=.3)box(.04,.03,.44,M('#9aa1a5',{m:.7}),RX-L/2-.12,y,4,lad);out.add(sh(lad));
+// segunda ala (una planta) y árboles
+box(L,3.6,12,[wallPl,wallPl,wallPl,wallPl,wallFac,wallFac],RX,1.8,24,out);
+const r2=new THREE.Mesh(corrugated(L+.6,6.4),sheetM);r2.rotation.x=-Math.PI/2-T;r2.position.set(RX,4.4,21.1);out.add(r2);
+const r3=r2.clone();r3.rotation.x=-Math.PI/2+T;r3.position.set(RX,4.4,26.9);out.add(r3);
+function palm(x,z){const p=new THREE.Group();const h=9+R()*5,lean=(R()-.5)*.25;const tr=new THREE.Mesh(new THREE.CylinderGeometry(.17,.26,h,7),M('#7a6248'));tr.position.y=h/2;tr.rotation.z=lean;p.add(tr);
+  const top=new THREE.Vector3(-Math.sin(lean)*h,h,0);for(let k=0;k<9;k++){const a=k/9*Math.PI*2+R()*.3;const fr=new THREE.Group();const seg1=box(2.0,.04,.5,M('#5f8a3a'),1,0,0,fr);const seg2=box(1.8,.04,.4,M('#6f9a42'),2.7,-.45,0,fr);seg2.rotation.z=-.5;fr.position.copy(top);fr.rotation.set(0,a,-.15);p.add(fr);}
+  p.position.set(x,0,z);out.add(sh(p,true,false));}
+function tree(x,z){const t=new THREE.Group();const h=3+R()*2.5,r=2.5+R()*2.5;const tr=new THREE.Mesh(new THREE.CylinderGeometry(.25,.4,h,7),M('#6b5440'));tr.position.y=h/2;t.add(tr);
+  for(let k=0;k<3;k++){const c=new THREE.Mesh(new THREE.IcosahedronGeometry(r*(.7+R()*.3),1),M(k%2?'#4e6b35':'#58783b'));c.position.set((R()-.5)*r,h+r*.6+k*.4,(R()-.5)*r);c.scale.y=.7;t.add(c);}
+  t.position.set(x,0,z);out.add(sh(t,true,false));}
+[[RX-20,-14],[RX-16,12],[RX+19,-12],[RX+21,10],[RX-24,2],[RX+6,-16],[RX-6,-17],[RX+25,-2],[RX-12,38],[RX+14,40]].forEach(([x,z])=>palm(x,z));
+[[RX-28,-20],[RX+30,18],[RX-30,20],[RX+8,42],[RX+34,-20],[RX-8,-28]].forEach(([x,z])=>tree(x,z));
+const roofTags=[[mods,'mod'],[life,'linea'],[tray,'bandeja'],[trayS,'bandeja'],[sbx,'string'],[rod,'rayo'],[lad,'acceso']];
+function roofLabels(){label('Módulos FV · faldón ESE',RX-5,RIDGE+.2,3.3);label('Pasillo de mantenimiento',RX+.15,RIDGE-.4,4.6);label('Línea de vida',RX+5,RIDGE+1.0,0);label('Caja de string',RX+L/2+.6,6.0,5.3);label('Pararrayos',RX-L/2+.5,RIDGE+3.5,0);label('Escalera de acceso',RX-L/2-.4,EAVE+1.4,4);}
+const sunIn={p:[6,4,2],t:[0,0,0],i:.55},sunOut={p:[RX+25,45,30],t:[RX,0,0],i:1.15};
+scene.add(sun.target);
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:10,far:120});sun.shadow.bias=-.0006;
+function onRoofY(z){return RIDGE-Math.abs(z)*Math.tan(T)+.06;}
+
+/* ---------- vistas ---------- */
+const VIEWS=[
+ {id:'cubierta',n:'Sobre la cubierta',p:[RX-1.5,.6],yaw:Math.PI+.35,pitch:-.45,out:'roof'},
+ {id:'modulos',n:'Módulos',p:[RX-6,1.2],yaw:Math.PI,pitch:-.55,out:'roof'},
+ {id:'pasillo',n:'Pasillo de mantenimiento',p:[RX+.15,2.6],yaw:Math.PI,pitch:-.4,out:'roof'},
+ {id:'linea',n:'Línea de vida',p:[RX+3,.9],yaw:Math.PI/2,pitch:-.12,out:'roof'},
+ {id:'rayo',n:'Pararrayos',p:[RX-L/2+4,.8],yaw:Math.PI/2,pitch:.25,out:'roof'},
+ {id:'string',n:'Caja de string',p:[RX+L/2+8,5.3],yaw:Math.PI/2,pitch:.27,out:'ground'},
+ {id:'escalera',n:'Escalera de acceso',p:[RX-L/2-4.5,4],yaw:-Math.PI/2,pitch:.2,out:'ground'},
+ {id:'exterior',n:'Vista exterior',p:[RX+24,26],yaw:.74,pitch:.1,out:'ground'},
+];
+let yaw=0,pitch=0,zone='in';
+function go(v){zone=v.out||'in';rig.position.set(v.p[0],zone==='roof'?onRoofY(v.p[1]):0,v.p[1]);yaw=v.yaw;pitch=v.pitch;
+  const o=zone!=='in',s=o?sunOut:sunIn;sun.position.set(...s.p);sun.target.position.set(...s.t);sun.intensity=s.i;sun.castShadow=o;
+  lamp.intensity=o?0:.6;scene.fog=o?new THREE.Fog('#dfe9e6',60,170):null;scene.background=new THREE.Color(o?'#a9d2ec':'#2a2f2c');
+  document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v.id));}
+$('#views').innerHTML=VIEWS.map(v=>`<button data-v="${v.id}" aria-pressed="false">${v.n}</button>`).join('');
+$('#views').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(VIEWS.find(v=>v.id===b.dataset.v));});
+
+/* ---------- ficha de equipo ---------- */
+const card=$('#card');let sel=null;
+function show(key){const i=INFO[key];if(!i){card.hidden=true;return;}
+  card.innerHTML=`<button class="x" aria-label="Cerrar">×</button><span class="tag"></span><h2></h2><p class="f"></p><h3>Qué revisar</h3><ul>${i.r.map(()=>'<li></li>').join('')}</ul>${i.k?'<div class="risk"><b>Seguridad.</b> <span class="k"></span></div>':''}`;
+  card.querySelector('.tag').textContent=i.g;card.querySelector('h2').textContent=i.t;card.querySelector('.f').textContent=i.f;
+  card.querySelectorAll('li').forEach((li,k)=>li.textContent=i.r[k]);if(i.k)card.querySelector('.k').textContent=i.k;
+  card.hidden=false;card.querySelector('.x').onclick=()=>{card.hidden=true;highlight(null);};highlight(key);}
+function highlight(key){sel=key;picks.forEach(o=>{if(o.material&&o.material.emissive)o.material.emissive.set(o.userData.key===key&&key?'#5a3a00':'#000');});}
+
+/* ---------- etiquetas y modo ---------- */
+let showLbl=true;
+function applyLabels(){labels.forEach(l=>l.visible=showLbl);}
+$('#lbl').onclick=e=>{showLbl=!showLbl;e.currentTarget.setAttribute('aria-pressed',showLbl);applyLabels();};
+function setMode(){picks.length=0;labels.forEach(l=>l.parent&&l.parent.remove(l));labels.length=0;roofTags.forEach(([o,k])=>tag(o,k));roofLabels();applyLabels();card.hidden=true;highlight(null);}
+roomMeshes.forEach(m=>m.visible=false);
+
+/* ---------- mirar, caminar y elegir ---------- */
+const cv=renderer.domElement;let down=null,moved=0;
+cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};moved=0;cv.setPointerCapture(e.pointerId);cv.classList.add('drag');});
+cv.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;moved+=Math.abs(dx)+Math.abs(dy);yaw-=dx*.005;pitch=Math.max(-1.3,Math.min(1.2,pitch-dy*.005));down={x:e.clientX,y:e.clientY};});
+cv.addEventListener('pointerup',e=>{cv.classList.remove('drag');if(down&&moved<6)pick(e);down=null;});
+const ray=new THREE.Raycaster(),v2=new THREE.Vector2();
+function pick(e){const r=cv.getBoundingClientRect();v2.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(v2,cam);
+  const hit=ray.intersectObjects(picks,false)[0];if(hit&&hit.object.userData.key)show(hit.object.userData.key);else{card.hidden=true;highlight(null);}}
+const keys={};
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;keys[e.key.toLowerCase()]=true;if(e.key==='Escape'){card.hidden=true;highlight(null);}});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const pad={};document.querySelectorAll('#pad button').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{pad[k]=true;b.setPointerCapture(e.pointerId);});['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,()=>pad[k]=false));});
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let last=performance.now();
+function step(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  const f=(keys.w||keys.arrowup||pad.f?1:0)-(keys.s||keys.arrowdown||pad.b?1:0);
+  const s=(keys.d?1:0)-(keys.a?1:0);
+  const turn=(keys.arrowleft||pad.l?1:0)-(keys.arrowright||pad.r?1:0);
+  yaw+=turn*1.6*dt;
+  const sp=1.6*dt;rig.position.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*sp;rig.position.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*sp;
+  if(zone==='in'){rig.position.x=clamp(rig.position.x,-3.7,3.7);rig.position.z=clamp(rig.position.z,-2.7,3.0);}
+  else if(zone==='roof'){rig.position.x=clamp(rig.position.x,RX-L/2+.4,RX+L/2-.4);rig.position.z=clamp(rig.position.z,-HALF+.3,HALF-.3);rig.position.y=onRoofY(rig.position.z);}
+  else{const dx=rig.position.x-RX,dz=rig.position.z;if(Math.abs(dx)<L/2+1&&Math.abs(dz)<HALF+1){rig.position.z=dz<0?-HALF-1:HALF+1;}}
+  if(!renderer.xr.isPresenting){cam.rotation.set(pitch,yaw,0,'YXZ');}
+  renderer.render(scene,cam);}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(stage);resize();
+renderer.setAnimationLoop(step);
+
+/* ---------- RV ---------- */
+const msg=$('#msg');function say(t){msg.textContent=t;msg.hidden=false;clearTimeout(say.t);say.t=setTimeout(()=>msg.hidden=true,6000);}
+renderer.xr.enabled=true;
+$('#vr').onclick=async()=>{
+  if(!navigator.xr){say('Este navegador no ofrece realidad virtual. Abre la página en el navegador de las gafas.');return;}
+  try{const ok=await navigator.xr.isSessionSupported('immersive-vr');if(!ok){say('No se ha encontrado un visor de RV en este dispositivo.');return;}
+    const ses=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});
+    renderer.xr.setReferenceSpaceType('local-floor');await renderer.xr.setSession(ses);cam.position.y=0;rig.rotation.y=yaw;
+    ses.addEventListener('end',()=>{cam.position.y=1.6;rig.rotation.y=0;});
+  }catch(err){say('No se ha podido abrir el modo RV desde aquí. Abre esta página directamente en el navegador de las gafas.');}
+};
+
+setMode();go(VIEWS[0]);
+}
+}
+</script>
+</body>
+</html>

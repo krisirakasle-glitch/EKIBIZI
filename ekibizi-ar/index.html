@@ -28,13 +28,13 @@ model-viewer{flex:1;width:100%;min-height:60vh;background:radial-gradient(circle
 <body>
 <header>
   <div class="brand">eki<span>bizi</span> · Hospital San Juan de Dios</div>
-  <small>Maqueta en realidad aumentada · escala 1:200 · Lunsar, Sierra Leona</small>
+  <small>Maqueta en realidad aumentada · escala 1:200 (unos 92 × 62 cm) · Lunsar, Sierra Leona</small>
 </header>
 <div class="wrap">
-<model-viewer id="mv" src="hospital.glb" ios-src="hospital.usdz" alt="Maqueta 3D del hospital San Juan de Dios de Mabesseneh con la instalación solar en la cubierta"
+<model-viewer id="mv" src="hospital.glb" ios-src="hospital.usdz" autoplay animation-name="Recorrido_del_sol" alt="Maqueta 3D del hospital San Juan de Dios de Mabesseneh con la instalación solar en la cubierta"
   ar ar-modes="webxr scene-viewer quick-look" ar-scale="auto" ar-placement="floor"
   camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="2000" rotation-per-second="12deg"
-  camera-orbit="35deg 62deg 95%" min-camera-orbit="auto 10deg auto" max-camera-orbit="auto 88deg auto"
+  camera-orbit="35deg 58deg 105%" min-camera-orbit="auto 10deg auto" max-camera-orbit="auto 88deg auto"
   shadow-intensity="1" shadow-softness="0.8" exposure="1.05" environment-image="neutral" interaction-prompt="auto">
   <div id="prog" slot="progress-bar"></div>
   <button id="ar" slot="ar-button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg>Ver en tu espacio</button>
@@ -43,7 +43,9 @@ model-viewer{flex:1;width:100%;min-height:60vh;background:radial-gradient(circle
 </div>
 <div class="bar">
   <button id="bRot" aria-pressed="true">Girar solo</button>
+  <button id="bSun" aria-pressed="true">Sol en marcha</button>
   <button id="bDay" aria-pressed="false">Atardecer</button>
+  <button id="bReal" aria-pressed="false">Tamaño real</button>
   <button id="bReset">Centrar</button>
 </div>
 <script>
@@ -54,7 +56,9 @@ mv.addEventListener('load', () => {
 });
 const tog = (id, fn) => { const b = document.getElementById(id); b.onclick = () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); fn(on); }; };
 tog('bRot', on => on ? mv.setAttribute('auto-rotate', '') : mv.removeAttribute('auto-rotate'));
+tog('bSun', on => on ? mv.play() : mv.pause());
 tog('bDay', on => { mv.exposure = on ? 0.75 : 1.05; mv.style.background = on ? 'radial-gradient(circle at 50% 35%,#E5895A 0%,#30406E 75%)' : ''; mv.environmentImage = 'neutral'; mv.toneMapping = on ? 'aces' : 'neutral'; });
+tog('bReal', on => { mv.scale = on ? '200 200 200' : '1 1 1'; mv.setAttribute('ar-scale', on ? 'fixed' : 'auto'); document.getElementById('noar').textContent = on ? 'Tamaño real: el hospital mide más de 100 m. Pulsa «Ver en tu espacio» en el patio o en un sitio abierto.' : 'Tu dispositivo no permite colocarlo con la cámara, pero puedes girarlo con un dedo y acercarte con dos.'; if (on) { document.getElementById('noar').style.display = 'block'; setTimeout(() => document.getElementById('noar').style.display = 'none', 6000); } });
 document.getElementById('bReset').onclick = () => { mv.cameraOrbit = '35deg 62deg 95%'; mv.cameraTarget = 'auto auto auto'; mv.fieldOfView = 'auto'; };
 </script>
 </body>

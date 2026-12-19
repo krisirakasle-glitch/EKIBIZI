@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Construye el hospital</title>
+<style>
+:root{--ink:#0F2A33;--tq:#1B8FA8;--ms:#E5A11C;--sand:#FBF8F1;--ok:#2E9E5B;--ko:#D0451B;color-scheme:light}
+html,body{height:100%}
+body{margin:0;background:#9fd3ea;color:var(--ink);font-family:Inter,system-ui,Arial,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+#c{position:fixed;inset:0;display:block;width:100%;height:100%}
+.hud{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;gap:6px;pointer-events:none;align-items:flex-start}
+.brand{background:#fff;border-radius:12px;padding:6px 12px;font-weight:800;font-size:18px;box-shadow:0 3px 0 rgba(15,42,51,.18);pointer-events:auto}
+.brand b{color:var(--ms)}.brand i{font-style:normal;color:var(--tq)}
+.stat{background:#fff;border-radius:12px;padding:5px 10px;box-shadow:0 3px 0 rgba(15,42,51,.18);min-width:92px}
+.stat .k{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#4b5d63}
+.stat .v{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.stat.good .v{color:var(--ok)}.stat.bad .v{color:var(--ko)}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:8px max(8px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));background:rgba(251,248,241,.94);box-shadow:0 -3px 0 rgba(15,42,51,.12);display:flex;flex-direction:column;gap:8px}
+.pal{display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+.pc{flex:0 0 auto;display:flex;align-items:center;gap:8px;border:3px solid transparent;background:#fff;border-radius:14px;padding:6px 10px 6px 6px;font:inherit;color:inherit;cursor:pointer;min-height:52px;box-shadow:0 3px 0 rgba(15,42,51,.15)}
+.pc[aria-pressed="true"]{border-color:var(--ms);background:#fff6df}
+.pc svg{width:40px;height:40px;flex-shrink:0}
+.pc .t{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
+.pc .n{font-weight:800;font-size:14px}.pc .p{font-size:12px;color:#4b5d63}
+.pc .q{margin-left:2px;background:var(--tq);color:#fff;border-radius:999px;font-size:12px;font-weight:800;padding:2px 7px}
+.acts{display:flex;gap:8px;align-items:center}
+.btn{font:inherit;font-weight:800;border:0;border-radius:12px;padding:12px 16px;cursor:pointer;min-height:46px;box-shadow:0 3px 0 rgba(15,42,51,.2)}
+.btn.main{background:var(--ms);color:var(--ink);flex:1;font-size:16px}
+.btn.sec{background:#fff;color:var(--ink)}
+.btn.sec[aria-pressed="true"]{background:var(--ko);color:#fff}
+.tip{font-size:13px;color:#3a4a4f;flex:2;min-width:0}
+.ov[hidden]{display:none!important}
+.ov{position:fixed;inset:0;background:rgba(15,42,51,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+.card{background:var(--sand);border-radius:20px;max-width:520px;width:100%;max-height:88vh;overflow:auto;padding:20px 22px;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+.card h2{margin:0 0 6px;font-size:26px;line-height:1.1}
+.card p{margin:6px 0;line-height:1.45}
+.dh{margin:14px 0 6px;font-size:17px}
+.dt{width:100%;border-collapse:collapse;font-size:13.5px;background:#fff;border-radius:10px;overflow:hidden}
+.dt td,.dt th{padding:6px 8px;border-bottom:1px solid #e7e1d4;text-align:left;vertical-align:top;line-height:1.35}
+.dt th{background:var(--tq);color:#fff;font-size:12.5px}
+.fx{margin:6px 0 12px;padding-left:20px;font-size:14px;line-height:1.45}
+.chk{list-style:none;padding:0;margin:10px 0;display:flex;flex-direction:column;gap:6px}
+.chk li{display:flex;gap:10px;align-items:flex-start;background:#fff;border-radius:12px;padding:8px 10px;line-height:1.35}
+.chk .m{flex-shrink:0;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900}
+.chk .ok .m{background:var(--ok)}.chk .ko .m{background:var(--ko)}
+.chk small{display:block;color:#4b5d63}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:150px;background:var(--ink);color:#fff;border-radius:12px;padding:8px 14px;font-weight:700;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:4;text-align:center;max-width:90vw}
+.toast.on{opacity:1}
+@media (max-width:640px){.hud{gap:4px;flex-wrap:nowrap}.stat{min-width:0;flex:1;padding:3px 5px;border-radius:9px}.stat .v{font-size:12px}.stat .k{font-size:8px;letter-spacing:0}.brand{display:none}.tip{display:none}.acts{flex-wrap:wrap}.acts .btn.sec{flex:1;padding:10px 8px;font-size:14px}.acts .btn.main{flex-basis:100%}.toast{bottom:200px}.pc .p{display:none}.pc{min-height:48px}}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+
+<canvas id="c" aria-label="Maqueta 3D del hospital hecha con bloques de construcción"></canvas>
+<div class="hud" id="hud">
+  <div class="brand"><b>eki</b><i>bizi</i> · Construye el hospital</div>
+  <div class="stat" id="sProd"><div class="k">Sol al día</div><div class="v">0 kWh</div></div>
+  <div class="stat" id="sBat"><div class="k">Baterías</div><div class="v">0 kWh</div></div>
+  <div class="stat" id="sRat"><div class="k">Relación CC/CA</div><div class="v">–</div></div>
+  <div class="stat" id="sDie"><div class="k">Gasóleo</div><div class="v">– L/día</div></div>
+  <div class="stat" id="sCost"><div class="k">Coste / 250.000 €</div><div class="v">0 €</div></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="bar">
+  <div class="pal" id="pal" role="toolbar" aria-label="Piezas"></div>
+  <div class="acts">
+    <div class="tip" id="tip">Elige una pieza y toca un hueco que brille. Para quitar, pulsa «Quitar piezas» y toca la pieza.</div>
+    <button class="btn sec" id="bHelp">Ayuda</button>
+    <button class="btn sec" id="bData">Fichas técnicas</button>
+    <button class="btn sec" id="bErase" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-3px;margin-right:4px"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Quitar piezas</button>
+    <button class="btn sec" id="bClear">Vaciar</button>
+    <button class="btn main" id="bCheck">¡Enciende el hospital!</button>
+  </div>
+</div>
+<div class="ov" id="intro"><div class="card">
+  <h2>Construye el hospital</h2>
+  <p>El Hospital San Juan de Dios de Lunsar (Sierra Leona) necesita <b>430 kWh al día</b> y ahora quema gasóleo. Monta con bloques una instalación solar que lo deje <b>sin gasóleo</b>, con <b>reserva para quirófanos y UCI</b> y sin pasarte de <b>250.000 €</b>.</p>
+  <p>1. Elige una pieza abajo. 2. Toca un hueco que brille. 3. Gira la maqueta arrastrando y acerca con dos dedos o la rueda. 4. Pulsa <b>¡Enciende el hospital!</b></p>
+  <p style="font-size:13px;color:#4b5d63">Pista: en «Fichas técnicas» tienes los datos de cada pieza y cómo calcula el juego.</p>
+  <button class="btn main" id="bStart" style="width:100%;margin-top:8px">¡A construir!</button>
+</div></div>
+<div class="ov" id="data" hidden><div class="card" style="max-width:640px">
+  <h2>Fichas técnicas</h2>
+  <p style="font-size:13px;color:#4b5d63">Valores redondeados para el juego, a partir de los datos del proyecto Ekibizi. Precios orientativos con instalación.</p>
+  <h3 class="dh">El hospital</h3>
+  <table class="dt"><tr><td>Consumo diario</td><td><b>430 kWh/día</b></td></tr><tr><td>Consumo de noche (55 %)</td><td><b>236 kWh</b></td></tr><tr><td>Potencia pico</td><td><b>70,9 kW</b></td></tr><tr><td>Cargas críticas (quirófanos, UCI, urgencias, vacunas)</td><td><b>14,4 kW</b></td></tr><tr><td>Sol en Lunsar</td><td><b>5 kWh/m² al día</b> (5 horas solares pico)</td></tr></table>
+  <h3 class="dh">Las piezas</h3>
+  <table class="dt">
+   <tr><th>Pieza</th><th>En la realidad</th><th>Dato del juego</th></tr>
+   <tr><td><b>Paneles FV</b><br>6.000 €</td><td>1 string de 22 módulos de 455 W con su estructura coplanar (≈ 48 m²)</td><td>10 kWp → 37,5 kWh/día</td></tr>
+   <tr><td><b>Batería</b><br>15.000 €</td><td>10 módulos LiFePO₄ de 5,12 kWh a 48 V</td><td>50 kWh, se usa el 90 % (45 kWh)</td></tr>
+   <tr><td><b>Inversor</b><br>4.000 €</td><td>Inversor-cargador híbrido trifásico de 20 kW a 48 V (tipo Deye 20K)</td><td>20 kW de alterna</td></tr>
+   <tr><td><b>Caja de string</b><br>600 €</td><td>Fusibles gPV, seccionador de 1000 V CC y protector de sobretensiones tipo 2</td><td>1 por inversor</td></tr>
+   <tr><td><b>Cuadro de protecciones</b><br>3.000 €</td><td>Interruptor general, diferenciales tipo A, magnetotérmicos y protector de sobretensiones de alterna</td><td>1 por instalación</td></tr>
+   <tr><td><b>Línea de vida</b><br>2.000 €</td><td>Sistema de anclaje EN 795 tipo C en la cumbrera</td><td>Obligatoria para trabajar en el tejado</td></tr>
+   <tr><td><b>Pararrayos</b><br>1.500 €</td><td>Punta captadora, bajante y toma de tierra ≤ 10 Ω</td><td>Obligatorio por el monzón</td></tr>
+  </table>
+  <h3 class="dh">Cómo calcula el juego</h3>
+  <ul class="fx">
+   <li><b>Producción</b> = kWp × 5 h × 0,75 (rendimiento: calor, polvo del harmatán, cables) = <b>3,75 kWh por kWp</b>.</li>
+   <li><b>Energía necesaria</b> = 430 × 1,15 = <b>495 kWh/día</b> (15 % de pérdidas al cargar y descargar baterías).</li>
+   <li><b>Noche</b>: baterías útiles ≥ 236 kWh.</li>
+   <li><b>Reserva</b>: lo que sobra tras la noche ÷ 14,4 kW de cargas críticas ≥ <b>6 horas</b>.</li>
+   <li><b>Inversores</b>: suma ≥ 80 kW (pico + margen) y relación CC/CA = kWp ÷ kW de inversores entre <b>1 y 1,3</b>.</li>
+   <li><b>Gasóleo</b>: la energía que falta ÷ 3 kWh por litro (rendimiento de un grupo electrógeno).</li>
+  </ul>
+  <button class="btn main" id="dClose" style="width:100%">Cerrar</button>
+</div></div>
+<div class="ov" id="res" hidden><div class="card">
+  <h2 id="rT">Resultado</h2><p id="rP"></p>
+  <ul class="chk" id="rL"></ul>
+  <button class="btn main" id="rClose" style="width:100%">Seguir construyendo</button>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
+<script>
+(function(){
+const T=THREE;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// ---------- piezas y reglas ----------
+const P={
+ panel:{n:'Paneles FV',d:'10 kWp',price:6000,col:0x1d3f73},
+ bat:{n:'Batería',d:'50 kWh LiFePO₄',price:15000,col:0xf4f4f0},
+ inv:{n:'Inversor',d:'20 kW',price:4000,col:0xd5d9dd},
+ str:{n:'Caja de string',d:'1 por inversor',price:600,col:0x9aa1a6},
+ cua:{n:'Cuadro protecciones',d:'1 por instalación',price:3000,col:0xbfc4c8},
+ vida:{n:'Línea de vida',d:'seguridad en la cubierta',price:2000,col:0xf2c200},
+ rayo:{n:'Pararrayos',d:'tormentas del monzón',price:1500,col:0xb87333}
+};
+const ORDER=['panel','bat','inv','str','cua','vida','rayo'];
+const DEMAND=430,NEED=DEMAND*1.15,NIGHT=236,BUDGET=250000;
+// ---------- escena ----------
+const canvas=document.getElementById('c');
+const R=new T.WebGLRenderer({canvas,antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,1.75));R.outputEncoding=T.sRGBEncoding;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+const S=new T.Scene();S.background=new T.Color(0x9fd3ea);S.fog=new T.Fog(0x9fd3ea,90,170);
+const C=new T.PerspectiveCamera(42,1,0.1,400);
+const ctl=new T.OrbitControls(C,canvas);ctl.enableDamping=true;ctl.dampingFactor=0.08;ctl.target.set(3,3,0);ctl.minDistance=14;ctl.maxDistance=90;ctl.maxPolarAngle=Math.PI*0.47;ctl.enablePan=false;
+C.position.set(26,24,38);if(innerWidth<innerHeight)C.position.set(38,34,56);
+S.add(new T.HemisphereLight(0xffffff,0x8aa070,0.75));
+const sun=new T.DirectionalLight(0xffffff,0.95);sun.position.set(25,40,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-40,right:40,top:40,bottom:-40,near:1,far:120});S.add(sun);
+const lin=h=>{const c=new T.Color(h);c.convertSRGBToLinear();return c};
+const mats={};const mat=(h,o={})=>{const k=h+JSON.stringify(o);if(!mats[k])mats[k]=new T.MeshStandardMaterial(Object.assign({color:lin(h),roughness:0.32,metalness:0},o));return mats[k]};
+// ---- acumuladores para fusionar lo estático ----
+const stat={};const studs={};
+const studGeo=new T.CylinderGeometry(0.3,0.3,0.2,14);
+function addBox(w,h,d,x,y,z,col,{gap=0.04,top=true}={}){
+  const g=new T.BoxGeometry(w-gap,h-gap,d-gap);g.translate(x,y+h/2,z);(stat[col]=stat[col]||[]).push(g);
+  if(top){for(let i=0;i<Math.round(w);i++)for(let j=0;j<Math.round(d);j++)(studs[col]=studs[col]||[]).push([x-w/2+0.5+i,y+h+0.1,z-d/2+0.5+j])}
+}
+function flush(parent){
+  for(const col in stat){const g=T.BufferGeometryUtils.mergeBufferGeometries(stat[col]);const m=new T.Mesh(g,mat(+col));m.castShadow=m.receiveShadow=true;parent.add(m)}
+  for(const col in studs){const L=studs[col];const im=new T.InstancedMesh(studGeo,mat(+col),L.length);const o=new T.Object3D();L.forEach((p,i)=>{o.position.set(...p);o.updateMatrix();im.setMatrixAt(i,o.matrix)});im.castShadow=true;im.receiveShadow=true;parent.add(im)}
+  for(const k in stat)delete stat[k];for(const k in studs)delete studs[k];
+}
+const world=new T.Group();S.add(world);
+// placa base
+addBox(52,0.4,40,3,-0.4,0,0x5aa046,{gap:0});
+// camino de tierra
+addBox(6,0.12,14,-2,0,13,0xc98b5a,{top:false,gap:0});
+// hospital: muros de ladrillo alternados
+const HX0=-16,HX1=12,HZ0=-6,HZ1=6,BH=1.2;
+const wallCol=0xf4efe4,baseCol=0xb8a98e;
+function wallRun(x0,x1,z,course,winAt){ // muro a lo largo de x
+  let x=x0+(course%2?2:0);const pieces=[];if(course%2)pieces.push([x0,x0+2]);
+  while(x<x1){const e=Math.min(x+4,x1);pieces.push([x,e]);x=e}
+  pieces.forEach(([a,b])=>{for(let s=a;s<b;s++){} if(winAt&&winAt(a,b))return; addBox(b-a,BH,1,(a+b)/2,course*BH,z,course==0?baseCol:wallCol,{top:course==3})});
+}
+for(let c=0;c<4;c++){
+  const win=(a,b)=>c>=1&&c<=2&&false;
+  wallRun(HX0,HX1,HZ1-0.5,c,null);wallRun(HX0,HX1,HZ0+0.5,c,null);
+}
+// muros laterales (a lo largo de z)
+for(let c=0;c<4;c++){for(const x of [HX0+0.5,HX1-0.5]){let z=HZ0+1+(c%2?2:0);if(c%2)addBox(1,BH,2,x,c*BH,HZ0+2,c==0?baseCol:wallCol,{top:c==3});while(z<HZ1-1){const e=Math.min(z+4,HZ1-1);addBox(1,BH,e-z,x,c*BH,(z+e)/2,c==0?baseCol:wallCol,{top:c==3});z=e}}}
+flush(world);
+// ventanas y puerta (sobrepuestas a la fachada delantera y trasera)
+const winMat=new T.MeshStandardMaterial({color:lin(0x2f6f8f),roughness:0.15,metalness:0.1,emissive:new T.Color(0xffc861),emissiveIntensity:0});
+const windows=[];
+for(const z of [HZ1+0.02,HZ0-0.02])for(let x=HX0+3;x<=HX1-3;x+=4){if(z>0&&Math.abs(x-(-2))<1)continue;const w=new T.Mesh(new T.BoxGeometry(1.8,1.6,0.12),winMat);w.position.set(x,2.3,z);world.add(w);windows.push(w);const f=new T.Mesh(new T.BoxGeometry(2.1,0.25,0.3),mat(0xe5a11c));f.position.set(x,1.4,z+(z>0?0.1:-0.1));world.add(f)}
+{const d=new T.Mesh(new T.BoxGeometry(2,2.7,0.15),mat(0x1b8fa8));d.position.set(-2,1.35,HZ1+0.03);world.add(d)}
+// cartel "HOSPITAL"
+{const cv=document.createElement('canvas');cv.width=512;cv.height=96;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,512,96);x.fillStyle='#0F2A33';x.font='bold 54px Inter,Arial';x.textAlign='center';x.fillText('ST. JOHN OF GOD',256,66);const t=new T.CanvasTexture(cv);t.encoding=T.sRGBEncoding;const s=new T.Mesh(new T.PlaneGeometry(7,1.3),new T.MeshStandardMaterial({map:t,roughness:0.5}));s.position.set(-2,4.15,HZ1+0.08);world.add(s)}
+// tejado a dos aguas (piezas inclinadas lisas)
+const RISE=4,EAVE=4*BH,OV=0.6;const slopeLen=Math.hypot(HZ1+OV,RISE);const ang=Math.atan2(RISE,HZ1+OV);
+const roofMat=mat(0xb8573a);
+for(const s of [1,-1]){const g=new T.BoxGeometry(HX1-HX0+1.2,0.4,slopeLen);const m=new T.Mesh(g,roofMat);m.castShadow=m.receiveShadow=true;m.position.set((HX0+HX1)/2,EAVE+RISE/2,s*(HZ1+OV)/2);m.rotation.x=s*ang;world.add(m)}
+// hastiales
+for(const x of [HX0+0.5,HX1-0.5]){const sh=new T.Shape();sh.moveTo(-HZ1,0);sh.lineTo(HZ1,0);sh.lineTo(0,RISE);sh.lineTo(-HZ1,0);const g=new T.ExtrudeGeometry(sh,{depth:1,bevelEnabled:false});const m=new T.Mesh(g,mat(wallCol));m.rotation.y=Math.PI/2;m.position.set(x-0.5,EAVE,0);m.castShadow=true;world.add(m)}
+// caballete con botones
+addBox(HX1-HX0+1,0.5,1,(HX0+HX1)/2,EAVE+RISE-0.1,0,0x8c3f28);
+// anexo: sala técnica abierta (sin techo)
+const AX0=14,AX1=24,AZ0=-6,AZ1=5;
+for(let c=0;c<3;c++){addBox(AX1-AX0,BH,1,(AX0+AX1)/2,c*BH,AZ0+0.5,c==0?baseCol:0xdcebf0,{top:c==2});for(const x of [AX0+0.5,AX1-0.5])addBox(1,BH,AZ1-AZ0-2,x,c*BH,(AZ0+AZ1)/2,c==0?baseCol:0xdcebf0,{top:c==2})}
+addBox(AX1-AX0,BH,1,(AX0+AX1)/2,0,AZ1-0.5,baseCol);
+addBox(AX1-AX0-2,0.2,AZ1-AZ0-2,(AX0+AX1)/2,0,(AZ0+AZ1)/2,0xe8e2d2,{top:false,gap:0});
+// palmeras de bloques
+function palm(x,z,h){for(let i=0;i<h;i++)addBox(1,1.2,1,x+(i>h/2?0.3:0),i*1.2,z,0x7a5230,{top:false});const y=h*1.2;addBox(1,0.4,1,x+0.3,y,z,0x3f7d2a);for(const [dx,dz] of [[2,0],[-2,0],[0,2],[0,-2]])addBox(Math.abs(dx)?3:1,0.4,Math.abs(dz)?3:1,x+0.3+dx,y-0.4,z+dz,0x3f9a34)}
+palm(-22,-10,7);palm(-21,9,6);palm(25,12,7);palm(27,-11,6);
+// cable sala -> hospital (bandeja)
+addBox(2,0.6,1,13,2.4,3,0x9aa1a6,{top:false});
+flush(world);
+// personaje de bloques (original)
+function person(col,hat){const g=new T.Group();const b=(w,h,d,y,c,x=0)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,0);m.castShadow=true;g.add(m);return m};
+ b(0.45,1.0,0.5,0.5,0x2b3a4a,-0.26);b(0.45,1.0,0.5,0.5,0x2b3a4a,0.26);b(1.1,1.2,0.6,1.6,col);b(0.3,1.0,0.35,1.55,col,-0.72);b(0.3,1.0,0.35,1.55,col,0.72);
+ const head=b(0.9,0.9,0.9,2.7,0xe0b48a);const cv=document.createElement('canvas');cv.width=64;cv.height=64;const x=cv.getContext('2d');x.fillStyle='#e0b48a';x.fillRect(0,0,64,64);x.fillStyle='#16302B';x.fillRect(16,22,7,9);x.fillRect(41,22,7,9);x.lineWidth=4;x.strokeStyle='#16302B';x.beginPath();x.arc(32,36,12,0.2*Math.PI,0.8*Math.PI);x.stroke();const t=new T.CanvasTexture(cv);t.encoding=T.sRGBEncoding;
+ head.material=[mat(0xe0b48a),mat(0xe0b48a),mat(0xe0b48a),mat(0xe0b48a),new T.MeshStandardMaterial({map:t,roughness:0.5}),mat(0xe0b48a)];
+ if(hat){b(1.0,0.35,1.0,3.3,hat);const br=b(1.25,0.1,1.25,3.15,hat)}return g}
+const tech=person(0x1b8fa8,0xff8a00);tech.position.set(6,0,10);tech.rotation.y=-0.4;world.add(tech);
+const doc=person(0xf7f7f4,null);doc.position.set(-6,0,10);doc.rotation.y=0.3;doc.visible=false;world.add(doc);
+const nurse=person(0x6fc3d6,null);nurse.position.set(-9,0,9.5);nurse.rotation.y=0.5;nurse.visible=false;world.add(nurse);
+// ---------- piezas (constructores) ----------
+const panelTex=(()=>{const cv=document.createElement('canvas');cv.width=256;cv.height=160;const x=cv.getContext('2d');x.fillStyle='#c9d6de';x.fillRect(0,0,256,160);for(let i=0;i<8;i++)for(let j=0;j<5;j++){x.fillStyle='#22487f';x.fillRect(6+i*31,6+j*30.5,28,27.5);x.fillStyle='rgba(255,255,255,.12)';x.fillRect(6+i*31,6+j*30.5,28,3)}const t=new T.CanvasTexture(cv);t.encoding=T.sRGBEncoding;return t})();
+function build(type){const g=new T.Group();const box=(w,h,d,x,y,z,m)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
+ const stud=(x,y,z,c)=>{const s=new T.Mesh(studGeo,mat(c));s.position.set(x,y+0.1,z);g.add(s)};
+ if(type=='panel'){const m=new T.Mesh(new T.BoxGeometry(5,0.3,3.3),[mat(0xc9d6de),mat(0xc9d6de),new T.MeshStandardMaterial({map:panelTex,roughness:0.18,metalness:0.1}),mat(0x1b2b3b),mat(0xc9d6de),mat(0xc9d6de)]);m.position.y=0.15;m.castShadow=true;g.add(m)}
+ if(type=='bat'){box(1.9,2.3,1.9,0,1.15,0,mat(0xf4f4f0));box(1.92,0.35,1.92,0,1.6,0,mat(0x2e9e5b));stud(-0.5,2.3,-0.5,0xf4f4f0);stud(0.5,2.3,-0.5,0xf4f4f0);stud(-0.5,2.3,0.5,0xf4f4f0);stud(0.5,2.3,0.5,0xf4f4f0);box(0.3,0.15,0.3,-0.5,2.55,0.5,mat(0xd0201b));box(0.3,0.15,0.3,0.5,2.55,0.5,mat(0x1d1d1d))}
+ if(type=='inv'){box(1.15,2.2,0.9,0,1.1,0,mat(0xd5d9dd));box(0.75,0.45,0.05,0,1.65,0.46,mat(0x0f1d24,{emissive:lin(0x1b8fa8),emissiveIntensity:0.6}));box(0.15,0.15,0.05,-0.25,1.1,0.46,mat(0x2ee06a,{emissive:lin(0x2ee06a),emissiveIntensity:0.8}));stud(-0.25,2.2,0,0xd5d9dd);stud(0.25,2.2,0,0xd5d9dd)}
+ if(type=='str'){box(0.6,1.4,1.6,0,0.7,0,mat(0x9aa1a6));box(0.12,0.35,0.35,0.35,0.75,0,mat(0xe5a11c));box(0.1,0.25,0.08,0.43,0.75,0,mat(0xd0201b))}
+ if(type=='cua'){box(2.4,2.4,0.6,0,1.2,0,mat(0xbfc4c8));const cv=document.createElement('canvas');cv.width=64;cv.height=56;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,64,56);x.fillStyle='#111';x.beginPath();x.moveTo(32,4);x.lineTo(60,52);x.lineTo(4,52);x.fill();x.fillStyle='#f2c200';x.beginPath();x.moveTo(32,12);x.lineTo(53,48);x.lineTo(11,48);x.fill();x.fillStyle='#111';x.beginPath();x.moveTo(35,20);x.lineTo(26,36);x.lineTo(32,36);x.lineTo(28,46);x.lineTo(40,31);x.lineTo(34,31);x.lineTo(39,20);x.fill();const t=new T.CanvasTexture(cv);t.encoding=T.sRGBEncoding;const s=new T.Mesh(new T.PlaneGeometry(0.8,0.7),new T.MeshStandardMaterial({map:t}));s.position.set(0,1.6,0.31);g.add(s);for(let i=0;i<4;i++)stud(-0.9+i*0.6,2.4,0,0xbfc4c8)}
+ if(type=='vida'){const L=HX1-HX0-2;for(let i=0;i<=6;i++){const x=-L/2+i*L/6;box(0.3,1.1,0.3,x,0.55,0,mat(0xf2c200))}const c=new T.Mesh(new T.CylinderGeometry(0.06,0.06,L,6),mat(0xd5d9dd,{metalness:0.6}));c.rotation.z=Math.PI/2;c.position.y=1.0;g.add(c);const k=new T.Mesh(new T.TorusGeometry(0.22,0.06,8,16),mat(0xff6a00));k.position.set(2,0.8,0);k.rotation.y=Math.PI/2;g.add(k)}
+ if(type=='rayo'){box(0.6,0.4,0.6,0,0.2,0,mat(0x9aa1a6));const r=new T.Mesh(new T.CylinderGeometry(0.08,0.1,3.4,8),mat(0xb87333,{metalness:0.5}));r.position.y=2.1;g.add(r);const cone=new T.Mesh(new T.ConeGeometry(0.18,0.5,8),mat(0xd5d9dd,{metalness:0.6}));cone.position.y=4.0;g.add(cone)}
+ g.userData.type=type;return g}
+// ---------- huecos ----------
+const slots=[];const slotGroup=new T.Group();S.add(slotGroup);
+function addSlot(type,pos,rot){const ghost=build(type);ghost.traverse(o=>{if(o.isMesh){o.material=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.35,depthWrite:false});o.castShadow=false}});ghost.position.copy(pos);ghost.rotation.copy(rot||new T.Euler());ghost.visible=false;slotGroup.add(ghost);const s={type,pos:pos.clone(),rot:(rot||new T.Euler()).clone(),ghost,piece:null};ghost.userData.slot=s;slots.push(s)}
+// paneles en ambos faldones (5 a lo largo x 2 hacia la cumbrera)
+for(const side of [1,-1])for(let r=0;r<2;r++)for(let i=0;i<5;i++){
+  const along=(r+0.5)*(slopeLen-0.9)/2+0.4;const zz=side*((HZ1+OV)-along*Math.cos(ang));const yy=EAVE+along*Math.sin(ang)+0.2;
+  addSlot('panel',new T.Vector3(HX0+3+i*5.1,yy,zz),new T.Euler(side*ang,0,0));}
+// baterías 4x3
+for(let r=0;r<3;r++)for(let i=0;i<4;i++)addSlot('bat',new T.Vector3(AX0+2.2+i*2.2,0.2,AZ0+2+r*2.3));
+// inversores 2 filas de 5
+for(let r=0;r<2;r++)for(let i=0;i<5;i++)addSlot('inv',new T.Vector3(AX0+2+i*1.6,0.2,1.2+r*1.6));
+// cajas de string en el hastial este (exterior)
+for(let r=0;r<2;r++)for(let i=0;i<4;i++)addSlot('str',new T.Vector3(HX1+0.35,0.9+r*1.9,-4.2+i*2.8));
+// cuadro en la pared del fondo del anexo (interior)
+addSlot('cua',new T.Vector3(AX0+5,1.0,AZ0+1.35));
+// línea de vida y pararrayos en la cumbrera
+addSlot('vida',new T.Vector3((HX0+HX1)/2,EAVE+RISE+0.4,0));
+addSlot('rayo',new T.Vector3(HX1-1.2,EAVE+RISE+0.4,0));
+// ---------- interfaz ----------
+const ICON={panel:'<rect x="4" y="10" width="32" height="20" rx="2" fill="#1d3f73" stroke="#c9d6de" stroke-width="2"/><path d="M15 10v20M25 10v20M4 20h32" stroke="#c9d6de" stroke-width="1.5"/>',bat:'<rect x="9" y="8" width="22" height="28" rx="3" fill="#f4f4f0" stroke="#0F2A33" stroke-width="2"/><rect x="9" y="18" width="22" height="5" fill="#2e9e5b"/><rect x="13" y="4" width="5" height="4" fill="#0F2A33"/><rect x="22" y="4" width="5" height="4" fill="#0F2A33"/>',inv:'<rect x="9" y="5" width="22" height="30" rx="3" fill="#d5d9dd" stroke="#0F2A33" stroke-width="2"/><rect x="13" y="10" width="14" height="8" fill="#0f1d24"/><path d="M14 14q3-4 6 0t6 0" stroke="#4be08a" fill="none" stroke-width="1.5"/><circle cx="16" cy="26" r="2" fill="#2ee06a"/>',str:'<rect x="8" y="7" width="24" height="26" rx="3" fill="#9aa1a6" stroke="#0F2A33" stroke-width="2"/><rect x="17" y="15" width="6" height="10" fill="#e5a11c"/>',cua:'<rect x="6" y="6" width="28" height="28" rx="3" fill="#bfc4c8" stroke="#0F2A33" stroke-width="2"/><path d="M20 10 31 29H9Z" fill="#f2c200" stroke="#111" stroke-width="1.5"/><path d="M21 15l-4 7h3l-2 5 5-7h-3l2-5z" fill="#111"/>',vida:'<path d="M3 14h34" stroke="#9aa1a6" stroke-width="3"/><rect x="5" y="14" width="4" height="18" fill="#f2c200"/><rect x="31" y="14" width="4" height="18" fill="#f2c200"/><circle cx="20" cy="18" r="4" fill="none" stroke="#ff6a00" stroke-width="3"/>',rayo:'<path d="M20 3v32" stroke="#b87333" stroke-width="3"/><path d="M24 8l-7 11h5l-4 9 9-13h-5l4-7z" fill="#e5a11c" stroke="#0F2A33" stroke-width="1"/>'};
+const pal=document.getElementById('pal');let sel=null;const btns={};
+ORDER.forEach(t=>{const b=document.createElement('button');b.className='pc';b.setAttribute('aria-pressed','false');b.innerHTML=`<svg viewBox="0 0 40 40" aria-hidden="true">${ICON[t]}</svg><span class="t"><span class="n">${P[t].n}</span><span class="p">${P[t].d} · ${P[t].price.toLocaleString('es-ES')} €</span></span><span class="q">0</span>`;b.onclick=()=>select(sel===t?null:t);pal.appendChild(b);btns[t]=b});
+let erase=false;const helpers=[];
+function setErase(on){erase=on;document.getElementById('bErase').setAttribute('aria-pressed',on?'true':'false');helpers.forEach(h=>world.remove(h));helpers.length=0;
+ if(on){sel=null;ORDER.forEach(k=>btns[k].setAttribute('aria-pressed','false'));slots.forEach(s=>s.ghost.visible=false);slots.forEach(s=>{if(s.piece){const h=new T.BoxHelper(s.piece,0xd0451b);h.userData.slot=s;world.add(h);helpers.push(h)}});
+  const n=slots.filter(s=>s.piece).length;document.getElementById('tip').textContent=n?'Modo quitar: toca la pieza que quieras eliminar (marcadas en rojo). Pulsa otra vez «Quitar piezas» para terminar.':'No hay piezas que quitar.';if(!n)toast('Todavía no hay piezas puestas')}
+ else select(sel)}
+function select(t){if(t&&erase){erase=false;document.getElementById('bErase').setAttribute('aria-pressed','false');helpers.forEach(h=>world.remove(h));helpers.length=0}sel=t;ORDER.forEach(k=>btns[k].setAttribute('aria-pressed',k===t?'true':'false'));slots.forEach(s=>s.ghost.visible=!!t&&s.type===t&&!s.piece);
+  const tip=document.getElementById('tip');tip.textContent=t?`Toca un hueco blanco para poner: ${P[t].n}. Vuelve a tocar el botón para soltarla.`:'Elige una pieza y toca un hueco que brille. Para quitar, pulsa «Quitar piezas».';
+  if(t){const free=slots.filter(s=>s.type===t&&!s.piece).length;if(!free)toast('No quedan huecos para esta pieza');}}
+// ---------- sonido ----------
+let AC=null;function beep(f=520,d=0.08,type='square',v=0.06){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(AC.destination);const t=AC.currentTime;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.start(t);o.stop(t+d)}catch(e){}}
+// ---------- colocar / quitar ----------
+const anims=[];
+function place(s){const p=build(s.type);p.position.copy(s.pos);p.rotation.copy(s.rot);p.userData.slot=s;world.add(p);s.piece=p;s.ghost.visible=false;
+  if(!reduce){const up=new T.Vector3(0,1,0).applyEuler(s.rot);anims.push({o:p,from:s.pos.clone().addScaledVector(up,3),to:s.pos.clone(),t:0,dur:0.32})}
+  beep(660,0.06);setTimeout(()=>beep(880,0.05),60);update()}
+function removeP(s){world.remove(s.piece);s.piece=null;beep(300,0.08,'triangle');update();if(sel===s.type)s.ghost.visible=true;if(erase){const i=helpers.findIndex(h=>h.userData.slot===s);if(i>=0){world.remove(helpers[i]);helpers.splice(i,1)}toast('Pieza quitada: '+P[s.type].n);if(!helpers.length)setErase(false)}}
+// ---------- cálculo ----------
+const count=t=>slots.filter(s=>s.type===t&&s.piece).length;
+function calc(){const n={};ORDER.forEach(t=>n[t]=count(t));const kwp=n.panel*10,prod=kwp*3.75,bat=n.bat*50*0.9,inv=n.inv*20;
+  const ratio=inv?kwp/inv:0;let def=Math.max(0,NEED-prod)+Math.max(0,NIGHT-bat);if(inv<80)def=Math.max(def,(80-inv)*6);const diesel=(n.panel||n.bat)?Math.round(def/3):Math.round(DEMAND/3);
+  const cost=ORDER.reduce((a,t)=>a+n[t]*P[t].price,0);return {n,kwp,prod,bat,inv,ratio,diesel,cost}}
+function setStat(id,txt,good){const e=document.getElementById(id);e.querySelector('.v').textContent=txt;e.classList.toggle('good',good===true);e.classList.toggle('bad',good===false)}
+function update(){const c=calc();ORDER.forEach(t=>btns[t].querySelector('.q').textContent=c.n[t]);
+  setStat('sProd',Math.round(c.prod)+' kWh',c.prod>=NEED);setStat('sBat',Math.round(c.bat)+' kWh útil',c.bat>=NIGHT);
+  setStat('sRat',c.inv?c.ratio.toFixed(2).replace('.',','):'–',c.inv?(c.ratio>=1&&c.ratio<=1.3):undefined);
+  setStat('sDie',c.diesel+' L/día',c.diesel===0);setStat('sCost',c.cost.toLocaleString('es-ES')+' €',c.cost<=BUDGET)}
+// ---------- comprobación ----------
+function check(){const c=calc(),n=c.n;
+ const L=[
+  [c.prod>=NEED,'Energía solar suficiente',`Producen ${Math.round(c.prod)} kWh/día; hacen falta ${Math.round(NEED)} (430 + pérdidas). ${c.prod<NEED?`Faltan ${Math.ceil((NEED-c.prod)/37.5)} filas de paneles.`:''}`],
+  [c.bat>=NIGHT,'Energía para la noche',`Baterías útiles: ${Math.round(c.bat)} kWh (al 90 %). La noche necesita ${NIGHT} kWh.`],
+  [c.bat-NIGHT>=6*14.4,'Reserva para quirófanos y UCI',`Tras la noche quedan ${Math.max(0,Math.round(c.bat-NIGHT))} kWh: ${Math.max(0,(c.bat-NIGHT)/14.4).toFixed(1).replace('.',',')} h para las cargas críticas (14,4 kW). Mínimo 6 h.`],
+  [c.inv>=80&&c.ratio>=1&&c.ratio<=1.3,'Inversores bien dimensionados',`${c.inv} kW de inversores. Hace falta ≥ 80 kW (pico del hospital) y una relación CC/CA entre 1 y 1,3 (ahora ${c.inv?c.ratio.toFixed(2).replace('.',','):'–'}).`],
+  [n.inv>0&&n.str>=n.inv,'Cajas de string',`Cada inversor necesita su caja de string con fusibles, seccionador y protector de sobretensiones: tienes ${n.inv} inversores y ${n.str} cajas.`],
+  [n.cua>=1,'Cuadro de protecciones','Diferenciales, magnetotérmicos y protección contra sobretensiones.'],
+  [n.vida>=1&&n.rayo>=1,'Seguridad en la cubierta','Línea de vida para trabajar en altura y pararrayos para las tormentas.'],
+  [c.cost<=BUDGET,'Presupuesto',`${c.cost.toLocaleString('es-ES')} € de ${BUDGET.toLocaleString('es-ES')} €.`]];
+ const ok=L.filter(x=>x[0]).length;const all=ok===L.length;
+ document.getElementById('rT').textContent=all?'¡Hospital encendido!':`${ok} de ${L.length} conseguidos`;
+ document.getElementById('rP').textContent=all?'0 litros de gasóleo: el hospital funciona con el sol día y noche. ¡Gran trabajo de ingeniería!':'Revisa lo que falta y sigue construyendo:';
+ document.getElementById('rL').innerHTML=L.map(([g,t,d])=>`<li class="${g?'ok':'ko'}"><span class="m">${g?'✓':'✕'}</span><span><b>${t}</b><small>${d}</small></span></li>`).join('');
+ document.getElementById('res').hidden=false;if(all)celebrate();else{beep(220,0.18,'sawtooth',0.04)}}
+// ---------- celebración ----------
+let party=0;const confetti=[];
+function celebrate(){winMat.emissiveIntensity=0.9;doc.visible=nurse.visible=true;party=6;[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,0.16,'triangle',0.07),i*120));
+ if(reduce)return;const cols=[0xe5a11c,0x1b8fa8,0xd0451b,0x2e9e5b,0xf4f4f0];for(let i=0;i<60;i++){const m=new T.Mesh(new T.BoxGeometry(0.6,0.36,0.3),mat(cols[i%5]));m.position.set(-2+(Math.random()-0.5)*20,EAVE+RISE+1,(Math.random()-0.5)*8);world.add(m);confetti.push({m,v:new T.Vector3((Math.random()-0.5)*8,6+Math.random()*6,(Math.random()-0.5)*8),r:new T.Vector3(Math.random()*6,Math.random()*6,Math.random()*6),life:3.5})}}
+// ---------- toques ----------
+const ray=new T.Raycaster(),ptr=new T.Vector2();let down=null;
+canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY}});
+canvas.addEventListener('pointerup',e=>{if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(moved>8)return;
+ const r=canvas.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,C);
+ if(sel){const gs=slots.filter(s=>s.ghost.visible).map(s=>s.ghost);const h=ray.intersectObjects(gs,true)[0];if(h){let o=h.object;while(o&&!o.userData.slot)o=o.parent;if(o){place(o.userData.slot);if(!slots.some(s=>s.type===sel&&!s.piece))toast('¡Todos los huecos de esta pieza están llenos!')}}}
+ else if(erase){const ps=slots.filter(s=>s.piece).map(s=>s.piece);const h=ray.intersectObjects(ps,true)[0];if(h){let o=h.object;while(o&&!o.userData.slot)o=o.parent;if(o)removeP(o.userData.slot)}}});
+let tt;function toast(m){const e=document.getElementById('toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1800)}
+document.getElementById('bStart').onclick=()=>{document.getElementById('intro').hidden=true;beep(660,0.05);select('panel')};
+document.getElementById('bHelp').onclick=()=>{document.getElementById('intro').hidden=false};
+document.getElementById('bData').onclick=()=>{document.getElementById('data').hidden=false};document.getElementById('dClose').onclick=()=>{document.getElementById('data').hidden=true};
+document.getElementById('bCheck').onclick=()=>{if(erase)setErase(false);check()};
+document.getElementById('bErase').onclick=()=>setErase(!erase);
+document.getElementById('rClose').onclick=()=>{document.getElementById('res').hidden=true};
+document.getElementById('bClear').onclick=()=>{if(erase)setErase(false);slots.forEach(s=>{if(s.piece){world.remove(s.piece);s.piece=null}});winMat.emissiveIntensity=0;doc.visible=nurse.visible=false;select(sel);update();toast('Maqueta vacía')};
+// ---------- bucle ----------
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);C.aspect=w/h;C.fov=w<h?60:42;C.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();update();
+const clock=new T.Clock();let tsum=0;
+function loop(){const dt=Math.min(clock.getDelta(),0.05);tsum+=dt;ctl.update();
+ for(let i=anims.length-1;i>=0;i--){const a=anims[i];a.t+=dt;const k=Math.min(1,a.t/a.dur);const e=1-Math.pow(1-k,3);a.o.position.lerpVectors(a.from,a.to,e);if(k>=1){a.o.position.copy(a.to);anims.splice(i,1)}}
+ if(sel&&!reduce){const op=0.22+0.18*Math.sin(tsum*5);slots.forEach(s=>{if(s.ghost.visible)s.ghost.traverse(o=>{if(o.isMesh)o.material.opacity=op})})}
+ for(let i=confetti.length-1;i>=0;i--){const c=confetti[i];c.v.y-=14*dt;c.m.position.addScaledVector(c.v,dt);c.m.rotation.x+=c.r.x*dt;c.m.rotation.y+=c.r.y*dt;c.life-=dt;if(c.m.position.y<0.2){c.m.position.y=0.2;c.v.set(0,0,0)}if(c.life<=0){world.remove(c.m);confetti.splice(i,1)}}
+ if(party>0&&!reduce){party-=dt;const j=Math.abs(Math.sin(tsum*8))*0.8;tech.position.y=j;doc.position.y=Math.abs(Math.sin(tsum*8+1))*0.8;nurse.position.y=Math.abs(Math.sin(tsum*8+2))*0.8}else{tech.position.y=doc.position.y=nurse.position.y=0}
+ R.render(S,C);requestAnimationFrame(loop)}
+loop();
+window.__game={slots,place,calc,check,select,setErase,C,ctl};
+})();
+</script>
+
+</body>
+</html>

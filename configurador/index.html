@@ -1,0 +1,1329 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Configurador Ekibizi</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="estilos.css">
+<style>
+/* Layout: tres columnas de trabajo (catálogo · hospital y balances · presupuesto) que se apilan en móvil; ficha técnica, verde hospital y ámbar solar */
+:root{
+  --bg:#F1EEE4; --surface:#FFFDF7; --sunk:#E9E4D6; --ink:#14302B; --muted:#56655F; --line:#DCD5C3;
+  --accent:#E39B2F; --accent-ink:#8A4F06; --teal:#1F6E63; --on-teal:#F6F3EA; --good:#2C7A4B; --warn:#A35F00; --gen:#B9442F;
+  --sky:#E3ECEC; --wall:#FBF8F0; --wall2:#EDE7D7; --roof:#8C9893; --panel:#1F3D63; --panel-edge:#6E8FB8; --ground:#CBD6B2;
+  --room:#F5F1E6; --metal:#5F6F6A; --bat:#2F7F6F; --dust:#A8703A; --grid:#E4DECF; --font-d:"Space Grotesk",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0F1D1A; --surface:#162925; --sunk:#1C322D; --ink:#E8EFEB; --muted:#A1B3AC; --line:#2B433D;
+  --accent:#E8A33D; --accent-ink:#F2BD6B; --teal:#56B5A5; --on-teal:#0F1D1A; --good:#63C391; --warn:#E5A84B; --gen:#E07A63;
+  --sky:#16302C; --wall:#22382F; --wall2:#1B2E28; --roof:#4D5E58; --panel:#2E5A8E; --panel-edge:#8DB3E0; --ground:#1F3A2B;
+  --room:#2A4139; --metal:#9FB1AA; --bat:#4FB09C; --dust:#C08A50; --grid:#243A35; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0F1D1A; --surface:#162925; --sunk:#1C322D; --ink:#E8EFEB; --muted:#A1B3AC; --line:#2B433D;
+  --accent:#E8A33D; --accent-ink:#F2BD6B; --teal:#56B5A5; --on-teal:#0F1D1A; --good:#63C391; --warn:#E5A84B; --gen:#E07A63;
+  --sky:#16302C; --wall:#22382F; --wall2:#1B2E28; --roof:#4D5E58; --panel:#2E5A8E; --panel-edge:#8DB3E0; --ground:#1F3A2B;
+  --room:#2A4139; --metal:#9FB1AA; --bat:#4FB09C; --dust:#C08A50; --grid:#243A35; color-scheme:dark }
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:Inter,Arial,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px}
+h1,h2,h3{text-wrap:balance}
+.num{font-variant-numeric:tabular-nums}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.field{background:var(--surface);border:1px solid var(--line);border-radius:6px;color:var(--ink)}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-ink)}
+.scrollcol{scrollbar-width:thin}
+.cable{stroke-dasharray:6 6;animation:flow 1.1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-12}}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+.popin{transform-box:fill-box;transform-origin:center;animation:pop .35s ease-out both}
+@media (prefers-reduced-motion:reduce){.cable,.popin{animation:none}}
+.s-sky{fill:var(--sky)} .s-wall{fill:var(--wall)} .s-wall2{fill:var(--wall2)} .s-roof{fill:var(--roof)} .s-ground{fill:var(--ground)}
+.s-panel{fill:var(--panel);stroke:var(--panel-edge);stroke-width:.4} .s-room{fill:var(--room);stroke:var(--line);stroke-width:1.2}
+.s-line{stroke:var(--line)} .s-ink{fill:var(--ink)} .s-muted{fill:var(--muted)} .s-accent{fill:var(--accent)} .s-teal{fill:var(--teal)}
+.s-metal{fill:var(--metal)} .s-bat{fill:var(--bat)} .s-surface{fill:var(--surface)} .s-warn{fill:var(--warn)} .s-gen{fill:var(--gen)}
+.s-text{font-family:var(--font-d);fill:var(--ink)}
+.cellin{width:100%;min-width:0;height:30px;padding:0 4px;text-align:right;font-size:12px}
+@media (min-width:1024px){ .colh{height:calc(100dvh - 150px);overflow-y:auto} }
+</style>
+
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>window.__ekiAlt=function(){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@babel/standalone@7.24.7/babel.min.js';s.onload=function(){try{Babel.transformScriptTags()}catch(e){}};document.head.appendChild(s)};</script>
+<script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js" onerror="__ekiAlt()"></script>
+<script>
+setTimeout(function(){
+  var r=document.getElementById('root'); if(!r) return;
+  var box='max-width:680px;margin:24px auto;padding:18px 20px;border:1px solid #DCD5C3;border-radius:10px;background:#FFFDF7;color:#14302B;font:15px/1.5 Arial,sans-serif';
+  var tip='<p style="margin:6px 0 0">Prueba a recargar la página, desactivar el bloqueador de anuncios o abrirla desde otra red o con otro navegador (Chrome o Edge actualizados).</p>';
+  if(!r.children.length){
+    var miss=[]; if(!window.React||!window.ReactDOM) miss.push('React (cdnjs.cloudflare.com)'); if(!window.Babel) miss.push('Babel (unpkg.com o cdn.jsdelivr.net)'); if(!window.THREE) miss.push('3D (cdnjs.cloudflare.com)');
+    r.innerHTML='<div style="'+box+'"><h2 style="margin:0 0 6px;font-size:20px">El configurador no ha terminado de cargar</h2><p style="margin:0">El navegador no ha podido descargar: '+(miss.length?miss.join(', '):'alguna de las librerías que necesita')+'.</p>'+tip+'</div>';
+  }
+},9000);
+</script>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useMemo, useRef } = React;
+const MODE = 'alumnado';
+const GUIDE = MODE === 'guia';
+
+const CATS = [
+  { id:'gen', name:'Generación Solar', role:'panel', tech:'Wp por unidad' },
+  { id:'bat', name:'Almacenamiento Litio', role:'battery', tech:'kWh por unidad' },
+  { id:'ctl', name:'Control y monitorización' },
+  { id:'inv', name:'Inversores', role:'inverter', tech:'kW por unidad' },
+  { id:'pro', name:'Protecciones' },
+  { id:'cab', name:'Cableado y accesorios' },
+  { id:'rv',  name:'Formación y asistencia RV', role:'vr' },
+  { id:'log', name:'Transporte y logística' },
+  { id:'mto', name:'Mantenimiento y repuestos' },
+];
+
+const MONTHS = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const MONTHS_L = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const DAYS = [31,28,31,30,31,30,31,31,30,31,30,31];
+const HARM = [true,true,true,true,false,false,false,false,false,false,false,true]; // harmatán dic–abr
+const SUNRISE = 6 + 40/60, SUNSET = 18 + 50/60;
+const PV_W = (() => { const w = []; for (let h = 0; h < 24; h++){ let s = 0; for (let k = 0; k < 4; k++){ const t = h + (k + .5) / 4; s += Math.max(0, Math.sin(Math.PI * (t - SUNRISE) / (SUNSET - SUNRISE))); } w.push(s / 4); } const sum = w.reduce((a, b) => a + b, 0); return w.map(x => x / sum); })();
+const MOD_AREA = 2.6;
+
+const GUIDE_ITEMS = [
+  { id:'m550', cat:'gen', name:'Módulo FV monocristalino 550 Wp', spec:'Coef. −0,35 %/°C, resistente a PID', price:95, qty:270, unit:'ud', url:'https://www.jinkosolar.com', role:'panel', tech:550, dimL:2.278, dimW:1.134, kg:28 },
+  { id:'estr', cat:'gen', name:'Estructura inclinada 18° orientada al sur', spec:'Aluminio anodizado, por módulo, anclada para ráfagas de tormenta', price:45, qty:270, unit:'ud', url:'https://www.k2-systems.com' },
+  { id:'lfp',  cat:'bat', name:'Batería LiFePO₄ 10 kWh', spec:'51,2 V, BMS integrado, óptimo 15–30 °C', price:2600, qty:28, unit:'ud', url:'https://www.pylontech.com.cn', role:'battery', tech:10 },
+  { id:'rack', cat:'bat', name:'Armario rack para baterías', spec:'8 módulos por armario', price:450, qty:4, unit:'ud', url:'https://www.pylontech.com.cn' },
+  { id:'clim', cat:'bat', name:'Climatización de la sala de baterías', spec:'Split inverter 5 kW, mantiene la sala por debajo de 30 °C', price:1200, qty:2, unit:'ud', url:'' },
+  { id:'gx',   cat:'ctl', name:'Controlador de sistema con monitorización remota', spec:'Datos en tiempo real visibles y gestionables desde Euskadi', price:650, qty:1, unit:'ud', url:'https://www.victronenergy.com' },
+  { id:'desl', cat:'ctl', name:'Contactores de deslastre de cargas', spec:'Separan circuitos críticos y no críticos', price:120, qty:6, unit:'ud', url:'https://www.se.com' },
+  { id:'anal', cat:'ctl', name:'Analizador de redes trifásico', spec:'Medida por circuito: quirófanos, UCI, urgencias, vacunas', price:220, qty:4, unit:'ud', url:'https://www.se.com' },
+  { id:'ivb',  cat:'inv', name:'Inversor-cargador de baterías 15 kVA', spec:'Forma la red y cubre el pico; IP65 o en sala técnica cerrada', price:4200, qty:6, unit:'ud', url:'https://www.victronenergy.com', role:'inverter', tech:15 },
+  { id:'ivf',  cat:'inv', name:'Inversor FV 25 kW (acoplamiento CA)', spec:'2 MPPT, trifásico 400 V, IP65', price:2900, qty:5, unit:'ud', url:'https://www.sma.de', role:'pvinv', tech:25 },
+  { id:'strg', cat:'pro', name:'Caja de string con fusibles y seccionador', spec:'1000 V CC, envolvente IP66', price:280, qty:8, unit:'ud', url:'https://www.se.com' },
+  { id:'rayo', cat:'pro', name:'Protección contra rayos', spec:'Pararrayos y bajantes para las tormentas eléctricas del monzón', price:3500, qty:1, unit:'ud', url:'' },
+  { id:'spd',  cat:'pro', name:'Protector de sobretensiones CA', spec:'Tipo 1+2, 400 V', price:180, qty:4, unit:'ud', url:'https://www.se.com' },
+  { id:'diff', cat:'pro', name:'Diferencial y magnetotérmico', spec:'Cuadro de cargas críticas', price:140, qty:8, unit:'ud', url:'https://www.se.com' },
+  { id:'tier', cat:'pro', name:'Kit de puesta a tierra', spec:'Picas, cable 35 mm² y bornas; objetivo ≤ 10 Ω', price:900, qty:1, unit:'ud', url:'https://www.se.com' },
+  { id:'c6',   cat:'cab', name:'Cable solar 6 mm²', spec:'H1Z2Z2-K, precio por metro', price:1.1, qty:1800, unit:'m', url:'https://www.prysmian.com' },
+  { id:'c95',  cat:'cab', name:'Cable de batería 95 mm²', spec:'Flexible, precio por metro', price:18, qty:60, unit:'m', url:'https://www.prysmian.com' },
+  { id:'mc4',  cat:'cab', name:'Conectores MC4 (par)', spec:'IP68, 1500 V', price:3, qty:140, unit:'ud', url:'https://www.staubli.com' },
+  { id:'band', cat:'cab', name:'Bandeja portacables con tapa', spec:'Galvanizada, protege del sol y la lluvia, por metro', price:14, qty:200, unit:'m', url:'https://www.obo.de' },
+  { id:'anti', cat:'cab', name:'Tornillería antirrobo para módulos', spec:'4 por módulo', price:1.5, qty:1080, unit:'ud', url:'' },
+  { id:'vr',   cat:'rv',  name:'Gafas de RV para el personal de Lunsar', spec:'Autónomas, seguimiento de manos y passthrough', price:550, qty:4, unit:'ud', url:'https://www.meta.com/quest/', role:'vr' },
+  { id:'vre',  cat:'rv',  name:'Gafas de RV para el técnico en Euskadi', spec:'Guía al personal dentro del mismo escenario', price:550, qty:2, unit:'ud', url:'https://www.meta.com/quest/', role:'vrRemote' },
+  { id:'plat', cat:'rv',  name:'Plataforma multiusuario de RV', spec:'Escenario compartido con voz y anotaciones, licencia anual', price:1500, qty:1, unit:'año', url:'' },
+  { id:'twin', cat:'rv',  name:'Gemelo digital de la instalación', spec:'Escenario 3D con los equipos reales del hospital', price:6000, qty:1, unit:'ud', url:'' },
+  { id:'sat',  cat:'rv',  name:'Kit de conexión a internet', spec:'Antena y router; la cuota mensual la paga el hospital', price:600, qty:1, unit:'ud', url:'', role:'link' },
+  { id:'form', cat:'rv',  name:'Formación de formadores en inglés', spec:'Para electricistas y personal de mantenimiento, presencial en Lunsar', price:45, qty:40, unit:'h', url:'' },
+  { id:'cont', cat:'log', name:'Contenedor marítimo de 40 pies', spec:'Puerto vasco → Freetown, con seguro', price:6500, qty:1, unit:'ud', url:'' },
+  { id:'carr', cat:'log', name:'Transporte por carretera Freetown → Lunsar', spec:'En estación seca (nov–abr) y sin viajes nocturnos', price:1500, qty:1, unit:'ud', url:'' },
+  { id:'adua', cat:'log', name:'Trámites de aduana e importación', spec:'Consultar exenciones para equipos solares y sanitarios', price:2000, qty:1, unit:'ud', url:'' },
+  { id:'mant', cat:'mto', name:'Contrato de mantenimiento con socio local', spec:'Easy Solar, Aptech Africa o Bboxx · preventivo y correctivo', price:3000, qty:1, unit:'año', url:'' },
+  { id:'rep',  cat:'mto', name:'Stock de repuestos en el hospital', spec:'Fusibles, MC4, protecciones, un módulo FV y uno de batería', price:2800, qty:1, unit:'ud', url:'' },
+  { id:'limp', cat:'mto', name:'Kit de limpieza de módulos', spec:'Pértiga, cepillo suave y depósito de agua (Protocolo EKI)', price:350, qty:2, unit:'ud', url:'' },
+];
+
+const CRIT_NAMES = [['quir','Quirófanos'],['uci','UCI'],['urg','Urgencias'],['vac','Vacunas (frío)'],['hosp','Hospitalización']];
+const GUIDE_CRIT = [12, 6, 4, 1.5, 5].map((kw, i) => ({ id:CRIT_NAMES[i][0], name:CRIT_NAMES[i][1], kw, on: i < 4 }));
+const EMPTY_CRIT = CRIT_NAMES.map(([id, name]) => ({ id, name, kw:0, on:true }));
+
+const CHECKS = [
+  { id:'cubierta', g:'Estructura y rayos', t:'Carga admisible de la cubierta comprobada' },
+  { id:'anclaje',  g:'Estructura y rayos', t:'Anclajes calculados para ráfagas de tormenta' },
+  { id:'rayos',    g:'Estructura y rayos', t:'Pararrayos y bajantes incluidos en el diseño' },
+  { id:'tierra',   g:'Estructura y rayos', t:'Puesta a tierra medida (objetivo ≤ 10 Ω)' },
+  { id:'ip',       g:'Estructura y rayos', t:'Equipos exteriores con IP65 o superior' },
+  { id:'internet', g:'Conectividad y personas', t:'Servicio de internet confirmado en Lunsar' },
+  { id:'ancho',    g:'Conectividad y personas', t:'Ancho de banda y latencia suficientes para voz y vídeo' },
+  { id:'monitor',  g:'Conectividad y personas', t:'Monitorización accesible desde Euskadi' },
+  { id:'ingles',   g:'Conectividad y personas', t:'Formación en inglés para electricistas y mantenimiento' },
+  { id:'transp',   g:'Conectividad y personas', t:'Transporte de materiales en estación seca (nov–abr)' },
+];
+
+const GUIDE_PARAMS = {
+  consMes:[430,504,581,430,430,430,430,430,335,430,430,430],
+  irrMes:[215,196,194,162,135,114,108,112,134,171,182,210],
+  perfil:[3,4,15,23,22,6,1,4,23,41,54,50,55,55,53,51,51,37,30,6,1,1,1,1],
+  pico:70, clima:12, tilt:18, tamb:30, noct:45, gamma:0.35, soilSeca:15, soilLluvia:5, otras:10,
+  dod:0.9, reserva:30, ef:0.75, lkwh:0.3, precio:52.819, cambio:25.41,
+  area:710.4, cargaAdm:0, modKg:28, estrKg:8,
+  crit:GUIDE_CRIT, checks:{ rayos:true, ip:true, monitor:true, ingles:true, transp:true }, mesSel:'peor', montaje:'sur',
+};
+const EMPTY_PARAMS = {
+  consMes:Array(12).fill(0), irrMes:Array(12).fill(0), perfil:Array(24).fill(0),
+  pico:0, clima:0, tilt:0, tamb:0, noct:0, gamma:0, soilSeca:0, soilLluvia:0, otras:0,
+  dod:0, reserva:0, ef:0, lkwh:0, precio:0, cambio:0, area:0, cargaAdm:0, modKg:0, estrKg:0,
+  crit:EMPTY_CRIT, checks:{}, mesSel:'peor', montaje:'sur',
+};
+const DEFAULT_ITEMS = GUIDE ? GUIDE_ITEMS : [];
+const DEFAULT_PARAMS = GUIDE ? GUIDE_PARAMS : EMPTY_PARAMS;
+const STORE = GUIDE ? 'ekibizi-guia-v3' : 'ekibizi-alumnado-v2';
+const LEGACY = GUIDE ? null : 'ekibizi-alumnado-v1';
+
+const readKey = k => { try { const r = k && localStorage.getItem(k); return r ? JSON.parse(r) : null; } catch(e) { return null; } };
+const loadState = () => readKey(STORE) || readKey(LEGACY);
+const saveState = s => { try { localStorage.setItem(STORE, JSON.stringify(s)); return true; } catch(e) { return false; } };
+
+const nf = (n, d=0) => (isFinite(n) ? n : 0).toLocaleString('es-ES', { minimumFractionDigits:d, maximumFractionDigits:d });
+const eur = (n, d=0) => nf(n, d) + ' €';
+const num = v => { let s = String(v == null ? '' : v).trim().replace(/[\s€$]/g, ''); if (s.includes(',') && s.includes('.')) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, ''); else s = s.replace(',', '.'); const x = parseFloat(s); return isFinite(x) ? x : 0; };
+const fixArr = (a, n) => Array.from({ length:n }, (_, i) => num(Array.isArray(a) ? a[i] : 0));
+
+function mergeParams(q){
+  const base = { ...DEFAULT_PARAMS, ...(q || {}) };
+  base.consMes = fixArr(q && q.consMes || (q && q.consumo ? Array(12).fill(q.consumo) : DEFAULT_PARAMS.consMes), 12);
+  base.irrMes = fixArr(q && q.irrMes || DEFAULT_PARAMS.irrMes, 12);
+  base.perfil = fixArr(q && q.perfil || DEFAULT_PARAMS.perfil, 24);
+  base.crit = q && Array.isArray(q.crit) ? q.crit : DEFAULT_PARAMS.crit;
+  base.checks = q && q.checks && typeof q.checks === 'object' ? q.checks : DEFAULT_PARAMS.checks;
+  if (base.mesSel !== 'peor') base.mesSel = Math.min(11, Math.max(0, num(base.mesSel)));
+  return base;
+}
+
+function simDay(gen, load, prof, cap, minSoc){
+  let soc = cap, out = null;
+  for (let d = 0; d < 30; d++){
+    const H = []; let solar = 0, def = 0;
+    for (let h = 0; h < 24; h++){
+      const pv = gen * PV_W[h], ld = load * prof[h];
+      const direct = Math.min(pv, ld), rest = pv - direct, need = ld - direct;
+      const ch = Math.min(rest * 0.95, cap - soc); soc += ch;
+      const dis = Math.min(need, Math.max(0, soc - minSoc)); soc -= dis;
+      const lack = need - dis;
+      solar += direct + dis; def += lack;
+      H.push({ pv, ld, def:lack, soc: cap > 0 ? soc / cap : 0 });
+    }
+    out = { solar, def, H };
+  }
+  return out;
+}
+
+function compute(items, p){
+  const sub = {}; CATS.forEach(c => sub[c.id] = 0);
+  let total=0, panels=0, panelArea=0, panelKg=0, kgKnown=0, dimsMissing=0, big=null, kWp=0, batN=0, battNom=0, invN=0, invKW=0, pvN=0, pvKW=0, vr=0, vrRemote=0, link=0;
+  items.forEach(it => {
+    const q = num(it.qty), line = q * num(it.price);
+    sub[it.cat] = (sub[it.cat] || 0) + line; total += line;
+    const t = num(it.tech);
+    if (it.role === 'panel')    { panels += q; kWp += q * t / 1000; const a = num(it.dimL) * num(it.dimW);
+      if (a > 0) panelArea += q * a; else { panelArea += q * MOD_AREA; if (q > 0) dimsMissing += q; }
+      if (num(it.kg) > 0) { panelKg += q * num(it.kg); kgKnown += q; }
+      if (q > 0 && a > 0 && (!big || q > big.q)) big = { q, L:num(it.dimL), W:num(it.dimW) }; }
+    if (it.role === 'battery')  { batN += q; battNom += q * t; }
+    if (it.role === 'inverter') { invN += q; invKW += q * t; }
+    if (it.role === 'pvinv')    { pvN += q; pvKW += q * t; }
+    if (it.role === 'vr')       vr += q;
+    if (it.role === 'vrRemote') vrRemote += q;
+    if (it.role === 'link')     link += q;
+  });
+  const tcell = p.tamb + (p.noct - 20) * 0.8;
+  const lossT = p.tamb > 0 ? Math.max(0, (tcell - 25) * p.gamma / 100) : 0;
+  const util = battNom * p.dod, reserve = util * p.reserva / 100;
+  const psum = p.perfil.reduce((a, b) => a + b, 0);
+  const prof = psum > 0 ? p.perfil.map(x => x / psum) : Array(24).fill(1/24);
+  const nightShare = prof.reduce((s, x, h) => s + (PV_W[h] < 0.005 ? x : 0), 0);
+  const months = MONTHS.map((_, m) => {
+    const H = p.irrMes[m] / DAYS[m];
+    const soil = HARM[m] ? p.soilSeca : p.soilLluvia;
+    const pr = (1 - lossT) * (1 - soil / 100) * (1 - p.otras / 100);
+    const gen = kWp * H * pr;
+    const load = p.consMes[m] > 0 ? p.consMes[m] + p.clima : 0;
+    const s = simDay(gen, load, prof, util, reserve);
+    return { m, H, soil, pr, gen, load, solar:s.solar, def:s.def, cov: load > 0 ? s.solar / load : 0, hourly:s.H };
+  });
+  const withLoad = months.filter(x => x.load > 0);
+  const worst = withLoad.length ? withLoad.reduce((a, b) => b.cov < a.cov ? b : a).m : 0;
+  const sel = p.mesSel === 'peor' ? worst : p.mesSel;
+  const solarYear = months.reduce((s, x) => s + x.solar * DAYS[x.m], 0);
+  const defYear = months.reduce((s, x) => s + x.def * DAYS[x.m], 0);
+  const loadYear = months.reduce((s, x) => s + x.load * DAYS[x.m], 0);
+  const maxHour = Math.max(0, ...months.map(x => Math.max(0, ...x.hourly.map(h => h.ld))));
+  const peak = p.pico > 0 ? p.pico : maxHour;
+  const crit = p.crit || [];
+  const critKW = crit.filter(c => c.on).reduce((s, c) => s + num(c.kw), 0);
+  const quir = crit.find(c => c.id === 'quir');
+  const litrosEvit = solarYear * p.lkwh, litrosRest = defYear * p.lkwh;
+  const precioEur = p.cambio > 0 ? p.precio / p.cambio : 0;
+  return {
+    sub, total, panels, kWp, batN, battNom, util, reserve, invN, invKW, pvN, pvKW, vr, vrRemote, link,
+    tcell, lossT, months, worst, sel, cur: months[sel], nightShare, peak, maxHour, critKW,
+    autonomy: critKW > 0 ? reserve / critKW : 0,
+    autonomyQ: quir && num(quir.kw) > 0 ? reserve / num(quir.kw) : 0,
+    solarYear, defYear, loadYear, covYear: loadYear > 0 ? solarYear / loadYear : 0,
+    co2: solarYear * p.ef / 1000, litrosEvit, litrosRest, precioEur,
+    ahorro: litrosEvit * precioEur, gastoRest: litrosRest * precioEur,
+    area: panelArea, dimsMissing, modL: big ? Math.max(big.L, big.W) : 2.278, modW: big ? Math.min(big.L, big.W) : 1.134,
+    modKg: kgKnown > 0 ? panelKg / kgKnown : p.modKg,
+    roofLoad: panels > 0 ? ((kgKnown > 0 ? panelKg / kgKnown : p.modKg) + p.estrKg) / (panelArea / panels) : 0,
+    dcac: pvKW > 0 ? kWp / pvKW : 0,
+    remoteReady: vr > 0 && vrRemote > 0 && link > 0,
+    checksDone: CHECKS.filter(c => p.checks[c.id]).length,
+  };
+}
+
+/* ---------- iconos ---------- */
+const Ico = {
+  ext: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>,
+  x: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>,
+  chev: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>,
+};
+
+/* ---------- catálogo ---------- */
+function ItemRow({ it, onChange, onDelete }){
+  const [confirm, setConfirm] = useState(false);
+  const [editUrl, setEditUrl] = useState(false);
+  const [urlDraft, setUrlDraft] = useState(it.url || '');
+  const [urlErr, setUrlErr] = useState('');
+  const saveUrl = () => {
+    const u = urlDraft.trim();
+    if (u && !/^https?:\/\//i.test(u)) return setUrlErr('El enlace debe empezar por http:// o https://');
+    onChange({ url: u }); setUrlErr(''); setEditUrl(false);
+  };
+  const step = it.unit === 'm' ? 10 : 1;
+  const q = num(it.qty);
+  return (
+    <li className="py-3 flex flex-col gap-2 border-t border-line first:border-t-0">
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] font-semibold leading-snug">{it.name}</p>
+          {it.spec && <p className="text-xs text-muted leading-snug">{it.spec}</p>}
+          <button onClick={() => { setUrlDraft(it.url || ''); setEditUrl(e => !e); }} className="text-[11px] text-teal font-semibold hover:underline mt-0.5">
+            {it.url ? 'Cambiar enlace' : '+ Añadir enlace del proveedor'}</button>
+        </div>
+        {it.url
+          ? <a href={it.url} target="_blank" rel="noopener noreferrer" title="Abrir la web del proveedor" aria-label={'Abrir la web del proveedor de ' + it.name}
+               className="shrink-0 w-7 h-7 grid place-items-center rounded-md border border-line text-teal hover:bg-sunk">{Ico.ext}</a>
+          : <span title="Sin enlace de proveedor" className="shrink-0 w-7 h-7 grid place-items-center rounded-md border border-dashed border-line text-muted opacity-60">{Ico.ext}</span>}
+        {confirm
+          ? <span className="shrink-0 flex gap-1">
+              <button onClick={onDelete} className="text-xs px-2 h-7 rounded-md bg-warn text-surface font-semibold">Quitar</button>
+              <button onClick={() => setConfirm(false)} className="text-xs px-2 h-7 rounded-md border border-line">No</button>
+            </span>
+          : <button onClick={() => setConfirm(true)} title="Quitar del catálogo" aria-label={'Quitar ' + it.name}
+              className="shrink-0 w-7 h-7 grid place-items-center rounded-md text-muted hover:bg-sunk">{Ico.x}</button>}
+      </div>
+      {editUrl && <div className="flex flex-col gap-1">
+        <div className="flex gap-1.5">
+          <input id={'u-' + it.id} value={urlDraft} onChange={e => setUrlDraft(e.target.value)} onKeyDown={e => e.key === 'Enter' && saveUrl()}
+            placeholder="https://…" aria-label={'Enlace del proveedor de ' + it.name} className="field h-8 px-2 text-sm text-ink flex-1 min-w-0" />
+          <button onClick={saveUrl} className="h-8 px-3 rounded-md bg-teal text-onteal text-xs font-semibold">Guardar</button>
+          <button onClick={() => { setEditUrl(false); setUrlErr(''); }} className="h-8 px-2 rounded-md border border-line text-xs">Cancelar</button>
+        </div>
+        {urlErr && <p className="text-[11px] text-warn font-semibold">{urlErr}</p>}
+      </div>}
+      {it.role === 'panel' && <div className="flex items-center gap-1.5 flex-wrap text-xs text-muted">
+        <span>Medidas</span>
+        <input id={'dl-' + it.id} type="number" min="0" step="0.001" value={it.dimL ?? ''} placeholder="largo" aria-label={'Largo en metros de ' + it.name} onChange={e => onChange({ dimL: Math.max(0, num(e.target.value)) })} className="field num w-16 h-7 px-1.5 text-right text-ink" />
+        <span>×</span>
+        <input id={'dw-' + it.id} type="number" min="0" step="0.001" value={it.dimW ?? ''} placeholder="ancho" aria-label={'Ancho en metros de ' + it.name} onChange={e => onChange({ dimW: Math.max(0, num(e.target.value)) })} className="field num w-16 h-7 px-1.5 text-right text-ink" />
+        <span>m ·</span>
+        <input id={'kg-' + it.id} type="number" min="0" step="0.1" value={it.kg ?? ''} placeholder="peso" aria-label={'Peso en kg de ' + it.name} onChange={e => onChange({ kg: Math.max(0, num(e.target.value)) })} className="field num w-14 h-7 px-1.5 text-right text-ink" />
+        <span>kg</span>
+        {num(it.dimL) * num(it.dimW) > 0 ? <span className="num">= {nf(num(it.dimL) * num(it.dimW), 2)} m²</span> : <span className="text-warn font-semibold">Falta el tamaño</span>}
+      </div>}
+      <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center rounded-md border border-line overflow-hidden bg-surface">
+          <button aria-label="Restar" onClick={() => onChange({ qty: Math.max(0, q - step) })} className="w-8 h-8 text-lg leading-none hover:bg-sunk">−</button>
+          <input id={'q-' + it.id} type="number" min="0" value={it.qty} aria-label={'Cantidad de ' + it.name}
+            onChange={e => onChange({ qty: Math.max(0, num(e.target.value)) })}
+            className="num w-14 h-8 text-center bg-transparent border-x border-line text-sm font-semibold" />
+          <button aria-label="Sumar" onClick={() => onChange({ qty: q + step })} className="w-8 h-8 text-lg leading-none hover:bg-sunk">+</button>
+        </div>
+        <span className="text-xs text-muted">{it.unit || 'ud'}</span>
+        <label className="flex items-center gap-1 text-xs text-muted ml-auto">
+          <input id={'p-' + it.id} type="number" min="0" step="0.01" value={it.price} aria-label={'Precio unitario de ' + it.name}
+            onChange={e => onChange({ price: Math.max(0, num(e.target.value)) })}
+            className="field num w-20 h-8 px-2 text-right text-sm text-ink" />
+          €/{it.unit || 'ud'}
+        </label>
+        <span className="num text-sm font-semibold w-20 text-right">{eur(q * num(it.price))}</span>
+      </div>
+    </li>
+  );
+}
+
+function AddForm({ onAdd, onClose }){
+  const [f, setF] = useState({ name:'', cat:'gen', spec:'', price:'', url:'', tech:'', qty:1, unit:'ud', sub:'', dimL:'', dimW:'', kg:'' });
+  const [err, setErr] = useState('');
+  const meta = CATS.find(c => c.id === f.cat);
+  const set = k => e => setF({ ...f, [k]: e.target.value });
+  const submit = e => {
+    e.preventDefault();
+    if (!f.name.trim()) return setErr('Escribe el nombre del material.');
+    if (f.price === '' || num(f.price) < 0) return setErr('Introduce un precio unitario en euros (0 o más).');
+    if (f.url && !/^https?:\/\//i.test(f.url.trim())) return setErr('El enlace debe empezar por http:// o https://');
+    const tech = num(f.tech);
+    let role;
+    if (f.cat === 'rv') role = f.sub || undefined;
+    else if (f.cat === 'inv') role = tech > 0 ? (f.sub || 'inverter') : undefined;
+    else if (meta.role && tech > 0) role = meta.role;
+    onAdd({ id:'c' + Date.now().toString(36), cat:f.cat, name:f.name.trim(), spec:f.spec.trim(), price:num(f.price),
+            qty:Math.max(0, num(f.qty)), unit:f.unit.trim() || 'ud', url:f.url.trim(), role, tech: meta.tech && tech > 0 ? tech : undefined, custom:true,
+            ...(role === 'panel' ? { dimL:num(f.dimL), dimW:num(f.dimW), kg:num(f.kg) } : {}) });
+  };
+  return (
+    <form onSubmit={submit} className="rounded-lg border border-line bg-sunk p-3 flex flex-col gap-2 text-sm">
+      <p className="font-display font-semibold">Nuevo material</p>
+      <label className="flex flex-col gap-1 text-xs text-muted">Nombre
+        <input id="n-name" value={f.name} onChange={set('name')} className="field h-9 px-2 text-sm text-ink" placeholder="p. ej. Batería LiFePO₄ 5 kWh" /></label>
+      <label className="flex flex-col gap-1 text-xs text-muted">Categoría
+        <select id="n-cat" value={f.cat} onChange={e => setF({ ...f, cat:e.target.value, sub:'' })} className="field h-9 px-2 text-sm text-ink">
+          {CATS.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select></label>
+      <label className="flex flex-col gap-1 text-xs text-muted">Especificaciones
+        <input id="n-spec" value={f.spec} onChange={set('spec')} className="field h-9 px-2 text-sm text-ink" placeholder="Tensión, potencia, grado IP…" /></label>
+      <div className="grid grid-cols-3 gap-2">
+        <label className="flex flex-col gap-1 text-xs text-muted">Precio (€)
+          <input id="n-price" type="number" min="0" step="0.01" value={f.price} onChange={set('price')} className="field num h-9 px-2 text-sm text-ink" /></label>
+        <label className="flex flex-col gap-1 text-xs text-muted">Cantidad
+          <input id="n-qty" type="number" min="0" value={f.qty} onChange={set('qty')} className="field num h-9 px-2 text-sm text-ink" /></label>
+        <label className="flex flex-col gap-1 text-xs text-muted">Unidad
+          <input id="n-unit" value={f.unit} onChange={set('unit')} className="field h-9 px-2 text-sm text-ink" placeholder="ud, m, h…" /></label>
+      </div>
+      {f.cat === 'gen' && <div className="grid grid-cols-3 gap-2">
+        <label className="flex flex-col gap-1 text-xs text-muted">Largo (m)
+          <input id="n-dl" type="number" min="0" step="0.001" value={f.dimL} onChange={set('dimL')} className="field num h-9 px-2 text-sm text-ink" placeholder="2,278" /></label>
+        <label className="flex flex-col gap-1 text-xs text-muted">Ancho (m)
+          <input id="n-dw" type="number" min="0" step="0.001" value={f.dimW} onChange={set('dimW')} className="field num h-9 px-2 text-sm text-ink" placeholder="1,134" /></label>
+        <label className="flex flex-col gap-1 text-xs text-muted">Peso (kg)
+          <input id="n-kg" type="number" min="0" step="0.1" value={f.kg} onChange={set('kg')} className="field num h-9 px-2 text-sm text-ink" placeholder="28" /></label>
+        <p className="col-span-3 text-[10px] text-muted leading-snug">Solo para módulos: están en la ficha técnica del fabricante. Rellena también los Wp por unidad.</p>
+      </div>}
+      {f.cat === 'inv' && <label className="flex flex-col gap-1 text-xs text-muted">Tipo de inversor
+        <select id="n-invt" value={f.sub} onChange={set('sub')} className="field h-9 px-2 text-sm text-ink">
+          <option value="inverter">Inversor-cargador de baterías (forma la red, cubre el pico)</option>
+          <option value="pvinv">Inversor FV (convierte la energía de los módulos)</option>
+        </select></label>}
+      {meta.tech && <label className="flex flex-col gap-1 text-xs text-muted">{meta.tech} (para cálculo y dibujo)
+        <input id="n-tech" type="number" min="0" step="0.1" value={f.tech} onChange={set('tech')} className="field num h-9 px-2 text-sm text-ink" placeholder="Opcional" /></label>}
+      {f.cat === 'rv' && <label className="flex flex-col gap-1 text-xs text-muted">Papel en el esquema
+        <select id="n-vr" value={f.sub} onChange={set('sub')} className="field h-9 px-2 text-sm text-ink">
+          <option value="">No se dibuja</option>
+          <option value="vr">Puesto de gafas RV en Lunsar</option>
+          <option value="vrRemote">Puesto de gafas RV en Euskadi</option>
+          <option value="link">Conexión a internet</option>
+        </select></label>}
+      <label className="flex flex-col gap-1 text-xs text-muted">Enlace del proveedor
+        <input id="n-url" value={f.url} onChange={set('url')} className="field h-9 px-2 text-sm text-ink" placeholder="https://…" /></label>
+      {err && <p className="text-xs text-warn font-semibold">{err}</p>}
+      <div className="flex gap-2 justify-end">
+        <button type="button" onClick={onClose} className="h-9 px-3 rounded-md border border-line">Cancelar</button>
+        <button type="submit" className="h-9 px-3 rounded-md bg-teal text-onteal font-semibold">Añadir al catálogo</button>
+      </div>
+    </form>
+  );
+}
+
+function Catalog({ items, setItems, sub, onExport, onImport, onReset, saved }){
+  const [open, setOpen] = useState(() => Object.fromEntries(CATS.map((c, i) => [c.id, i < 2])));
+  const [adding, setAdding] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const upd = (id, patch) => setItems(items.map(it => it.id === id ? { ...it, ...patch } : it));
+  const del = id => setItems(items.filter(it => it.id !== id));
+  return (
+    <section aria-labelledby="h-cat" className="flex flex-col gap-3 min-w-0">
+      <div className="flex items-end justify-between gap-2">
+        <div><p className="eyebrow">1 · Catálogo</p><h2 id="h-cat" className="font-display text-xl font-semibold">Materiales y precios</h2></div>
+        <span className="text-[11px] text-muted">{saved ? 'Guardado en este navegador' : 'Sin guardado local'}</span>
+      </div>
+      <div className="flex flex-wrap gap-2 text-xs">
+        <button onClick={() => setAdding(a => !a)} className="h-8 px-3 rounded-md bg-teal text-onteal font-semibold">+ Añadir nuevo material</button>
+        <button onClick={onExport} className="h-8 px-3 rounded-md border border-line bg-surface hover:bg-sunk">Exportar precios (JSON)</button>
+        <button onClick={onImport} className="h-8 px-3 rounded-md border border-line bg-surface hover:bg-sunk">Importar precios</button>
+        {confirmReset
+          ? <span className="flex gap-1"><button onClick={() => { onReset(); setConfirmReset(false); }} className="h-8 px-2 rounded-md bg-warn text-surface font-semibold">{GUIDE ? 'Restablecer la guía' : 'Vaciar todo'}</button>
+              <button onClick={() => setConfirmReset(false)} className="h-8 px-2 rounded-md border border-line">Cancelar</button></span>
+          : <button onClick={() => setConfirmReset(true)} className="h-8 px-3 rounded-md text-muted hover:bg-sunk">Restablecer</button>}
+      </div>
+      {items.length === 0
+        ? <div className="rounded-lg border border-dashed border-line p-3 text-xs text-muted leading-relaxed"><p className="font-semibold text-ink mb-1">El catálogo está vacío</p>Pulsa «+ Añadir nuevo material» y crea cada componente con su categoría, especificaciones, precio y enlace del proveedor. Cada módulo, batería, inversor o puesto de gafas que añadas aparecerá dibujado en el hospital.</div>
+        : <p className="text-[11px] text-muted leading-snug">{GUIDE ? 'Precios de ejemplo de la guía: sustitúyelos por ofertas reales.' : 'Usa precios de ofertas reales y enlaza la web de cada proveedor.'}</p>}
+      {adding && <AddForm onClose={() => setAdding(false)} onAdd={it => { setItems([...items, it]); setAdding(false); setOpen(o => ({ ...o, [it.cat]: true })); }} />}
+      <div className="flex flex-col gap-2">
+        {CATS.map(c => {
+          const list = items.filter(it => it.cat === c.id);
+          return (
+            <div key={c.id} className="rounded-lg border border-line bg-surface">
+              <button onClick={() => setOpen(o => ({ ...o, [c.id]: !o[c.id] }))} aria-expanded={!!open[c.id]}
+                className="w-full flex items-center gap-2 px-3 py-2.5 text-left">
+                <span className={'transition-transform ' + (open[c.id] ? 'rotate-90' : '')}>{Ico.chev}</span>
+                <span className="font-display font-semibold text-[15px] flex-1">{c.name}</span>
+                <span className="num text-xs text-muted whitespace-nowrap">{list.length} · {eur(sub[c.id] || 0)}</span>
+              </button>
+              {open[c.id] && <ul className="px-3 pb-1 border-t border-line">
+                {list.length === 0 && <li className="py-3 text-xs text-muted">Sin materiales en esta categoría.</li>}
+                {list.map(it => <ItemRow key={it.id} it={it} onChange={q => upd(it.id, q)} onDelete={() => del(it.id)} />)}
+              </ul>}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/* ---------- vista del hospital ---------- */
+function Hospital({ r, p }){
+  const ROWS = 9, COLS = 32, MAXP = ROWS * COLS;
+  const shownP = Math.min(Math.round(r.panels), MAXP);
+  const panels = [];
+  const yTop = 114, yBot = 197, rowH = (yBot - yTop) / ROWS;
+  const edge = y => { const t = (y - 110) / 90; return [80 - 60 * t, 400 + 60 * t]; };
+  for (let i = 0; i < shownP; i++){
+    const row = ROWS - 1 - Math.floor(i / COLS), c = i % COLS;
+    const y0 = yTop + row * rowH + 0.7, y1 = y0 + rowH - 1.4;
+    const [L0, R0] = edge(y0), [L1, R1] = edge(y1);
+    const w0 = (R0 - L0) / COLS, w1 = (R1 - L1) / COLS;
+    const pts = [[L0 + c*w0 + .5, y0], [L0 + (c+1)*w0 - .5, y0], [L1 + (c+1)*w1 - .5, y1], [L1 + c*w1 + .5, y1]].map(q => q.map(v => v.toFixed(1)).join(',')).join(' ');
+    panels.push(<polygon key={i} points={pts} className="s-panel popin" style={{ animationDelay: Math.min(i * 3, 600) + 'ms' }} />);
+  }
+  const invMax = 12, totalInv = r.invN + r.pvN, shownI = Math.min(Math.round(totalInv), invMax);
+  const batMax = 48, shownB = Math.min(Math.round(r.batN), batMax);
+  const vrMax = 12, shownV = Math.min(Math.round(r.vr), vrMax);
+  const lit = r.autonomy > 0;
+  const soil = r.cur ? r.cur.soil : 0;
+  const dust = Math.min(0.6, soil / 100 * 1.4);
+  const genOn = r.cur && r.cur.def > 0.5;
+  return (
+    <svg viewBox="0 0 640 470" className="w-full h-auto" role="img"
+      aria-label={`Esquema del hospital con ${nf(r.panels)} módulos, ${nf(totalInv)} inversores y ${nf(r.batN)} baterías en la sala técnica, ${nf(r.vr)} puestos de gafas RV en Lunsar y ${nf(r.vrRemote)} en Euskadi`}>
+      <rect x="0" y="0" width="640" height="470" className="s-sky" />
+      <g transform="translate(58 52)">
+        <circle r="24" className="s-accent" />
+        {[0,45,90,135,180,225,270,315].map(a => <line key={a} x1="0" y1="-31" x2="0" y2="-40" stroke="var(--accent)" strokeWidth="3" strokeLinecap="round" transform={`rotate(${a})`} />)}
+      </g>
+      <rect x="0" y="410" width="640" height="60" className="s-ground" />
+      <g transform="translate(8 330)"><rect x="8" y="40" width="6" height="42" className="s-metal" /><circle cx="11" cy="34" r="20" fill="var(--teal)" opacity=".7" /></g>
+      <rect x="40" y="200" width="400" height="210" className="s-wall" stroke="var(--line)" strokeWidth="1.5" />
+      <polygon points="80,110 400,110 460,200 20,200" className="s-roof" />
+      {panels}
+      {dust > 0.08 && <polygon points="80,112 400,112 459,198 21,198" fill="var(--dust)" opacity={dust} />}
+      {p.tilt > 0 && <text x="96" y="104" fontSize="11" fontWeight="600" className="s-text">{nf(p.tilt)}° · orientación sur</text>}
+      {r.panels > MAXP && <text x="398" y="104" textAnchor="end" fontSize="11" className="s-text">+{nf(r.panels - MAXP)} módulos</text>}
+      {soil >= 15 && <text x="240" y="160" textAnchor="middle" fontSize="13" fontWeight="700" fill="var(--surface)" stroke="var(--dust)" strokeWidth="3" paintOrder="stroke">Polvo del harmatán: −{nf(soil)} %</text>}
+      <rect x="150" y="212" width="180" height="26" rx="3" className="s-surface" stroke="var(--line)" />
+      <g transform="translate(166 225)"><rect x="-6" y="-2" width="12" height="4" fill="#C23B3B" /><rect x="-2" y="-6" width="4" height="12" fill="#C23B3B" /></g>
+      <text x="180" y="229" fontSize="11" fontWeight="600" className="s-text">HOSPITAL SAN JUAN DE DIOS</text>
+      {[70,120,350,400].map(x => <rect key={x} x={x} y="250" width="28" height="30" rx="2" className="s-wall2" stroke="var(--line)" />)}
+      <rect x="216" y="335" width="48" height="75" rx="2" className="s-wall2" stroke="var(--line)" />
+      <line x1="240" y1="335" x2="240" y2="410" className="s-line" strokeWidth="1.5" />
+      <rect x="56" y="296" width="148" height="104" rx="4" className="s-room" />
+      <text x="64" y="312" fontSize="11" fontWeight="600" className="s-text">Aula de formación RV</text>
+      {Array.from({ length: shownV }).map((_, i) => {
+        const x = 70 + (i % 6) * 22, y = 330 + Math.floor(i / 6) * 32;
+        return <g key={i} transform={`translate(${x} ${y})`} className="popin" style={{ animationDelay: i * 40 + 'ms' }}>
+          <path d="M-8 -2 Q0 -12 8 -2" fill="none" stroke="var(--muted)" strokeWidth="1.6" />
+          <rect x="-9" y="-3" width="18" height="10" rx="4" className="s-teal" />
+          <rect x="-6" y="0" width="5" height="4" rx="1.5" className="s-surface" /><rect x="1" y="0" width="5" height="4" rx="1.5" className="s-surface" />
+        </g>;
+      })}
+      {r.vr === 0 && <text x="130" y="360" textAnchor="middle" fontSize="10" className="s-muted">Sin puestos RV</text>}
+      {r.vr > vrMax && <text x="196" y="394" textAnchor="end" fontSize="10" className="s-text">+{nf(r.vr - vrMax)}</text>}
+      <rect x="296" y="296" width="128" height="104" rx="4" className="s-room" />
+      <text x="304" y="312" fontSize="11" fontWeight="600" className="s-text">Quirófano · UCI</text>
+      <rect x="318" y="350" width="70" height="12" rx="3" className="s-metal" />
+      <rect x="326" y="362" width="4" height="22" className="s-metal" /><rect x="376" y="362" width="4" height="22" className="s-metal" />
+      <ellipse cx="353" cy="330" rx="18" ry="6" fill={lit ? 'var(--accent)' : 'var(--line)'} />
+      <line x1="353" y1="316" x2="353" y2="324" stroke="var(--metal)" strokeWidth="2" />
+      <circle cx="410" cy="306" r="5" fill={r.autonomy >= 6 ? 'var(--good)' : 'var(--warn)'} />
+      <text x="304" y="394" fontSize="10" className="s-muted">{lit ? `Respaldo crítico ${nf(r.autonomy, 1)} h` : 'Sin respaldo'}</text>
+      {r.panels > 0 && <path d="M452 190 L520 190 L520 250" fill="none" stroke="var(--accent)" strokeWidth="2.5" className="cable" />}
+      <rect x="470" y="250" width="160" height="160" className="s-wall" stroke="var(--line)" strokeWidth="1.5" />
+      <rect x="464" y="242" width="172" height="10" className="s-roof" />
+      <text x="480" y="270" fontSize="11" fontWeight="600" className="s-text">Sala técnica</text>
+      {Array.from({ length: shownI }).map((_, i) => {
+        const x = 480 + (i % 6) * 24, y = 280 + Math.floor(i / 6) * 32;
+        const isPv = i >= Math.min(Math.round(r.invN), invMax);
+        return <g key={i} transform={`translate(${x} ${y})`} className="popin" style={{ animationDelay: i * 50 + 'ms' }}>
+          <rect width="20" height="27" rx="2" className="s-surface" stroke="var(--metal)" strokeWidth="1.3" />
+          <rect x="4" y="4" width="12" height="7" rx="1" fill={isPv ? 'var(--accent)' : 'var(--teal)'} />
+          <path d="M5 19 q2.5 -4 5 0 t5 0" fill="none" stroke="var(--accent-ink)" strokeWidth="1.3" />
+        </g>;
+      })}
+      {totalInv > invMax && <text x="622" y="300" textAnchor="end" fontSize="10" className="s-text">+{nf(totalInv - invMax)}</text>}
+      {Array.from({ length: shownB }).map((_, i) => {
+        const x = 480 + (i % 8) * 18, y = 350 + Math.floor(i / 8) * 9.5;
+        return <g key={i} transform={`translate(${x} ${y})`} className="popin" style={{ animationDelay: i * 25 + 'ms' }}>
+          <rect width="16" height="8" rx="1.2" className="s-bat" />
+          <rect x="2" y="2.5" width="6" height="3" rx=".6" fill="var(--accent)" />
+        </g>;
+      })}
+      {r.batN > batMax && <text x="622" y="346" textAnchor="end" fontSize="10" className="s-text">+{nf(r.batN - batMax)}</text>}
+      {totalInv === 0 && <text x="550" y="300" textAnchor="middle" fontSize="10" className="s-muted">Sin inversores</text>}
+      {r.batN === 0 && <text x="550" y="380" textAnchor="middle" fontSize="10" className="s-muted">Sin baterías</text>}
+      {totalInv > 0 && <path d="M470 330 L440 330" stroke="var(--teal)" strokeWidth="2.5" />}
+      {/* grupo diésel existente */}
+      <g transform="translate(446 384)">
+        <rect width="22" height="24" rx="2" className="s-surface" stroke={genOn ? 'var(--gen)' : 'var(--metal)'} strokeWidth="1.5" />
+        <rect x="4" y="4" width="14" height="5" rx="1" className={genOn ? 's-gen' : 's-metal'} />
+        <circle cx="11" cy="16" r="3.5" fill="none" stroke="var(--metal)" strokeWidth="1.3" />
+      </g>
+      {r.link > 0 && <g transform="translate(606 230)">
+        <rect x="-2" y="2" width="4" height="10" className="s-metal" />
+        <path d="M-12 -6 A13 13 0 0 0 10 4 Z" className="s-surface" stroke="var(--metal)" strokeWidth="1.5" />
+        <circle cx="4" cy="-8" r="2" className="s-teal" />
+      </g>}
+      {r.link > 0 && r.vrRemote > 0 && <path d="M606 220 L606 62" fill="none" stroke="var(--teal)" strokeWidth="2" className="cable" />}
+      {r.vrRemote > 0 && <g>
+        <rect x="474" y="16" width="156" height="46" rx="6" className="s-surface" stroke="var(--teal)" strokeWidth="1.5" />
+        <text x="484" y="34" fontSize="12" fontWeight="700" className="s-text">Técnicos en Euskadi</text>
+        <text x="484" y="52" fontSize="10" className={r.link > 0 ? 's-muted' : 's-warn'}>{r.link > 0 ? `${nf(r.vrRemote)} gafas · RV y monitorización` : 'Falta conexión a internet'}</text>
+      </g>}
+    </svg>
+  );
+}
+
+/* ---------- entradas de tablas ---------- */
+function ArrayInputs({ idp, values, labels, onChange, cols }){
+  const setAt = (i, v) => onChange(values.map((x, j) => j === i ? v : x));
+  const onPaste = i => e => {
+    const t = (e.clipboardData || window.clipboardData).getData('text');
+    const nums = t.split(/[\s;\t\n]+/).map(s => s.trim()).filter(Boolean).map(s => num(s.replace(/\.(?=\d{3}(\D|$))/g, '')));
+    if (nums.length > 1){ e.preventDefault(); onChange(values.map((x, j) => j >= i && j - i < nums.length ? nums[j - i] : x)); }
+  };
+  return <div className={'grid gap-1 ' + cols}>
+    {values.map((v, i) => <label key={i} className="flex flex-col items-stretch text-[10px] text-muted text-center gap-0.5 min-w-0">
+      {labels[i]}
+      <input id={idp + i} type="number" min="0" step="any" value={v} onChange={e => setAt(i, Math.max(0, num(e.target.value)))} onPaste={onPaste(i)}
+        className="field num cellin text-ink" aria-label={labels[i]} />
+    </label>)}
+  </div>;
+}
+
+/* ---------- maqueta 3D ---------- */
+const SITE = { lat: 8.703167, lon: -12.525639 };
+const DEG = Math.PI / 180;
+const AXIS_ANG = 31.7 * DEG;                                   // eje largo de las alas: NNE–SSO
+const AX = [Math.sin(AXIS_ANG), 0, -Math.cos(AXIS_ANG)];       // a lo largo (hacia NNE)
+const BX = [Math.cos(AXIS_ANG), 0, Math.sin(AXIS_ANG)];        // a lo ancho (hacia ESE)
+const ROT_Y = Math.PI / 2 - AXIS_ANG;
+const WINGS = [
+  { id:'A', c:-12, off:0,  L:110, W:14, eave:7.0, pitch:14 * DEG, floors:2, wall:'#cfe8de' },
+  { id:'B', c: 12, off:-6, L:96,  W:12, eave:3.6, pitch:14 * DEG, floors:1, wall:'#e2ece2' },
+];
+const MID_DAY = [15,46,74,105,135,166,196,227,258,288,319,349];
+const wingCenter = w => [BX[0] * w.c + AX[0] * w.off, 0, BX[2] * w.c + AX[2] * w.off];
+
+function sunDir(month, hour){
+  const decl = 23.45 * Math.sin(2 * Math.PI * (284 + MID_DAY[month]) / 365) * DEG;
+  const H = (hour + SITE.lon / 15 - 12) * 15 * DEG;              // Sierra Leona usa hora UTC
+  const phi = SITE.lat * DEG;
+  const sinAlt = Math.sin(phi) * Math.sin(decl) + Math.cos(phi) * Math.cos(decl) * Math.cos(H);
+  const alt = Math.asin(sinAlt);
+  let cosAz = (Math.sin(decl) - sinAlt * Math.sin(phi)) / (Math.cos(alt) * Math.cos(phi));
+  let az = Math.acos(Math.max(-1, Math.min(1, cosAz))); if (H > 0) az = 2 * Math.PI - az;
+  return { alt, az, v:[Math.cos(alt) * Math.sin(az), Math.sin(alt), -Math.cos(alt) * Math.cos(az)] };
+}
+const AZ_NAMES = ['N','NE','E','SE','S','SO','O','NO'];
+const azName = az => AZ_NAMES[Math.round(((az / DEG) % 360) / 45) % 8];
+
+function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+function canvasTex(w, h, draw, rx, ry){
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx || 1, ry || 1); return t;
+}
+
+function buildSite(scene){
+  const lam = c => new THREE.MeshLambertMaterial({ color:c });
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(520, 520), lam('#b5845a'));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  const R = rng(7);
+  for (let i = 0; i < 14; i++){
+    const g = new THREE.Mesh(new THREE.CircleGeometry(14 + R() * 26, 24), lam(i % 3 ? '#8c9a55' : '#7a8b4a'));
+    g.rotation.x = -Math.PI / 2; g.position.set((R() - .5) * 360, 0.03 + i * 0.002, (R() - .5) * 360); g.receiveShadow = true;
+    const u = g.position.x * AX[0] + g.position.z * AX[2], v = g.position.x * BX[0] + g.position.z * BX[2];
+    if (Math.abs(v) < 40 && Math.abs(u) < 75) continue;
+    scene.add(g);
+  }
+  const yard = new THREE.Mesh(new THREE.PlaneGeometry(90, 12), lam('#c9a07a'));
+  yard.rotation.set(-Math.PI / 2, 0, ROT_Y); yard.position.set(0, 0.05, 0); yard.receiveShadow = true; scene.add(yard);
+  const road = new THREE.Mesh(new THREE.BoxGeometry(520, 0.1, 10), lam('#6f6a64'));
+  road.rotation.y = ROT_Y + 6 * DEG; road.position.set(BX[0] * 72, 0.05, BX[2] * 72); road.receiveShadow = true; scene.add(road);
+  const track = new THREE.Mesh(new THREE.BoxGeometry(60, 0.08, 6), lam('#a8896a'));
+  track.rotation.y = ROT_Y - Math.PI / 2; track.position.set(BX[0] * 45 + AX[0] * -20, 0.06, BX[2] * 45 + AX[2] * -20); track.receiveShadow = true; scene.add(track);
+
+  const roofTex = canvasTex(64, 64, (x, w, h) => { x.fillStyle = '#8b4a37'; x.fillRect(0, 0, w, h); for (let i = 0; i < w; i += 8){ x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(i, 0, 3, h); x.fillStyle = 'rgba(255,220,200,.08)'; x.fillRect(i + 4, 0, 2, h); } }, 30, 4);
+  const roofMat = new THREE.MeshLambertMaterial({ map:roofTex });
+  const wings = [];
+  WINGS.forEach(w => {
+    const grp = new THREE.Group(); const c = wingCenter(w);
+    grp.position.set(c[0], 0, c[2]); grp.rotation.y = ROT_Y;
+    const facade = canvasTex(256, 128 * w.floors, (x, cw, ch) => {
+      x.fillStyle = w.wall; x.fillRect(0, 0, cw, ch);
+      x.fillStyle = 'rgba(0,0,0,.08)'; x.fillRect(0, ch - 14, cw, 14);
+      for (let f = 0; f < w.floors; f++){
+        const y0 = ch - (f + 1) * 128 + 34;
+        [40, 150].forEach(x0 => { x.fillStyle = '#6b4a3a'; x.fillRect(x0, y0, 62, 58); x.strokeStyle = '#3d2b22'; x.lineWidth = 3;
+          for (let k = 1; k < 4; k++){ x.beginPath(); x.moveTo(x0 + k * 15.5, y0); x.lineTo(x0 + k * 15.5, y0 + 58); x.stroke(); }
+          x.beginPath(); x.moveTo(x0, y0 + 29); x.lineTo(x0 + 62, y0 + 29); x.stroke(); });
+        if (f < w.floors - 1){ x.fillStyle = 'rgba(0,0,0,.07)'; x.fillRect(0, y0 + 80, cw, 6); }
+      }
+    }, w.L / 6, 1);
+    const wallM = new THREE.MeshLambertMaterial({ map:facade }), plain = lam(w.wall);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w.L, w.eave, w.W), [plain, plain, plain, plain, wallM, wallM]);
+    body.position.y = w.eave / 2; body.castShadow = body.receiveShadow = true; grp.add(body);
+    const ov = 0.8, half = w.W / 2 + ov, slopeW = half / Math.cos(w.pitch), ridge = w.eave + (w.W / 2) * Math.tan(w.pitch);
+    [1, -1].forEach(s => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w.L + 1.4, 0.14, slopeW), roofMat);
+      m.position.set(0, ridge - (half / 2) * Math.tan(w.pitch) + 0.05 - ov * 0, s * half / 2); m.rotation.x = s * w.pitch;
+      m.castShadow = m.receiveShadow = true; grp.add(m);
+    });
+    const tri = new THREE.Shape(); tri.moveTo(-w.W / 2, 0); tri.lineTo(w.W / 2, 0); tri.lineTo(0, (w.W / 2) * Math.tan(w.pitch)); tri.lineTo(-w.W / 2, 0);
+    [1, -1].forEach(s => { const g = new THREE.Mesh(new THREE.ShapeGeometry(tri), new THREE.MeshLambertMaterial({ color:w.wall, side:THREE.DoubleSide }));
+      g.rotation.y = Math.PI / 2; g.position.set(s * w.L / 2, w.eave, 0); grp.add(g); });
+    scene.add(grp); grp.updateMatrixWorld(true);
+    wings.push({ ...w, grp, ridge, cx:c[0], cz:c[2] });
+  });
+  // pasarelas cubiertas entre alas
+  [-30, 4, 30].forEach(u => {
+    const g = new THREE.Group(); g.position.set(AX[0] * u, 0, AX[2] * u); g.rotation.y = ROT_Y;
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(4, 0.12, 12.5), roofMat); roof.position.y = 3.2; roof.castShadow = true; g.add(roof);
+    [-5, 0, 5].forEach(z => [-1.6, 1.6].forEach(x => { const post = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, 3.2), lam('#2f5a55')); post.position.set(x, 1.6, z); g.add(post); }));
+    scene.add(g);
+  });
+  // sala técnica y grupo diésel (ubicación supuesta)
+  const tA = wingCenter(WINGS[0]); const tp = [tA[0] + AX[0] * 63 + BX[0] * 2, tA[2] + AX[2] * 63 + BX[2] * 2];
+  const tech = new THREE.Mesh(new THREE.BoxGeometry(10, 3.6, 7), lam('#e9e3d2')); tech.position.set(tp[0], 1.8, tp[1]); tech.rotation.y = ROT_Y; tech.castShadow = tech.receiveShadow = true; scene.add(tech);
+  const techRoof = new THREE.Mesh(new THREE.BoxGeometry(11, 0.15, 8), roofMat); techRoof.position.set(tp[0], 3.7, tp[1]); techRoof.rotation.y = ROT_Y; techRoof.castShadow = true; scene.add(techRoof);
+  const gp = [tp[0] + BX[0] * 7, tp[1] + BX[2] * 7];
+  const gen = new THREE.Mesh(new THREE.BoxGeometry(3, 1.8, 1.4), lam('#c4c9c4')); gen.position.set(gp[0], 0.9, gp[1]); gen.rotation.y = ROT_Y; gen.castShadow = true; scene.add(gen);
+  // otros edificios pequeños del recinto
+  [[70, 30, 16, 12, 4], [90, 10, 14, 10, 3.5], [78, -34, 12, 9, 3.5], [-62, -30, 14, 10, 4]].forEach(([u, v, l, wd, h]) => {
+    const px = AX[0] * u + BX[0] * v, pz = AX[2] * u + BX[2] * v;
+    const b = new THREE.Mesh(new THREE.BoxGeometry(l, h, wd), lam('#ece6d6')); b.position.set(px, h / 2, pz); b.rotation.y = ROT_Y; b.castShadow = b.receiveShadow = true; scene.add(b);
+    const rf = new THREE.Mesh(new THREE.BoxGeometry(l + 1, 0.15, wd + 1), roofMat); rf.position.set(px, h + 0.1, pz); rf.rotation.y = ROT_Y; rf.castShadow = true; scene.add(rf);
+  });
+  // árboles y palmeras
+  const trunkM = lam('#6b5440'), leafM = lam('#4e6b35'), palmM = lam('#5f8a3a');
+  const Rt = rng(21); let placed = 0, tries = 0;
+  while (placed < 55 && tries < 600){
+    tries++;
+    const x = (Rt() - .5) * 230, z = (Rt() - .5) * 230;
+    const u = x * AX[0] + z * AX[2], v = x * BX[0] + z * BX[2];
+    if (Math.abs(u) < 66 && Math.abs(v) < 23) continue;
+    if (Math.abs(v - 72) < 9) continue;
+    if (Math.abs(u - 63) < 14 && Math.abs(v + 10) < 12) continue;
+    const t = new THREE.Group(); t.position.set(x, 0, z);
+    if (Rt() < 0.45){
+      const h = 9 + Rt() * 6;
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(.18, .28, h, 6), trunkM); tr.position.y = h / 2; tr.rotation.z = (Rt() - .5) * .15; tr.castShadow = true; t.add(tr);
+      for (let k = 0; k < 7; k++){ const f = new THREE.Mesh(new THREE.BoxGeometry(4.2, .08, .8), palmM); const a = k / 7 * Math.PI * 2;
+        f.position.set(Math.cos(a) * 1.9, h - .4, Math.sin(a) * 1.9); f.rotation.set(0, -a, -0.35); f.castShadow = true; t.add(f); }
+    } else {
+      const h = 3 + Rt() * 3, r = 3 + Rt() * 3.5;
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(.3, .45, h, 6), trunkM); tr.position.y = h / 2; tr.castShadow = true; t.add(tr);
+      const cr = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), leafM); cr.position.y = h + r * .7; cr.scale.y = .75; cr.castShadow = true; t.add(cr);
+    }
+    scene.add(t); placed++;
+  }
+  return { wings, techPos:new THREE.Vector3(tp[0], 5.5, tp[1]), genPos:new THREE.Vector3(gp[0], 2.6, gp[1]) };
+}
+
+function panelSlots(wings, mode, tiltDeg, PL, PW){
+  const out = [], dummy = new THREE.Object3D(), t = Math.max(0, tiltDeg) * DEG;
+  wings.forEach(w => {
+    const roofY = v => w.ridge - Math.abs(v) * Math.tan(w.pitch) + 0.1;
+    if (mode === 'coplanar'){
+      [1, -1].forEach(s => {
+        const rows = Math.floor((w.W / 2 - 0.6) / ((PL + 0.04) * Math.cos(w.pitch)));
+        for (let k = 0; k < rows; k++){
+          const d = w.W / 2 - 0.5 - (k + .5) * (PL + 0.04) * Math.cos(w.pitch);
+          for (let u = -w.L / 2 + 1.2; u <= w.L / 2 - 1.2; u += PW + 0.03){
+            dummy.position.set(u, roofY(d) + 0.12, s * d); dummy.rotation.set(s * w.pitch, Math.PI / 2, 0, 'XYZ'); dummy.updateMatrix();
+            out.push(new THREE.Matrix4().multiplyMatrices(w.grp.matrixWorld, dummy.matrix));
+          }
+        }
+      });
+    } else {
+      const depth = PW * Math.cos(t), pitchRow = depth + 0.7, ext = Math.hypot(w.L, w.W) / 2 + 2;
+      for (let z = w.cz - ext; z <= w.cz + ext; z += pitchRow){
+        for (let x = w.cx - ext; x <= w.cx + ext; x += PL + 0.06){
+          const corners = [[-PL / 2, -depth / 2], [PL / 2, -depth / 2], [-PL / 2, depth / 2], [PL / 2, depth / 2]];
+          const ok = corners.every(([dx, dz]) => { const px = x + dx - w.cx, pz = z + dz - w.cz;
+            const u = px * AX[0] + pz * AX[2], v = px * BX[0] + pz * BX[2]; return Math.abs(u) <= w.L / 2 - 0.8 && Math.abs(v) <= w.W / 2 - 0.4; });
+          if (!ok) continue;
+          const v = (x - w.cx) * BX[0] + (z - w.cz) * BX[2];
+          dummy.position.set(x, roofY(v) + 0.45 + (PW / 2) * Math.sin(t), z); dummy.rotation.set(t, 0, 0); dummy.updateMatrix();
+          out.push(dummy.matrix.clone());
+        }
+      }
+    }
+  });
+  return out;
+}
+
+function Hospital3D({ r, p, setP }){
+  const box = useRef(null), st = useRef(null);
+  const [hour, setHour] = useState(10);
+  const [err, setErr] = useState('');
+  const [info, setInfo] = useState({ cap:0 });
+  const month = r.sel;
+  const mode = p.montaje === 'coplanar' ? 'coplanar' : 'sur';
+  const sun = sunDir(month, hour);
+
+  useEffect(() => {
+    if (!window.THREE || !THREE.OrbitControls){ setErr('No se ha podido cargar el motor 3D. Comprueba la conexión y recarga la página, o usa el esquema 2D.'); return; }
+    const el = box.current; let renderer;
+    try { renderer = new THREE.WebGLRenderer({ antialias:true }); } catch(e) { setErr('Este navegador no permite gráficos 3D (WebGL). Usa el esquema 2D.'); return; }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    el.prepend(renderer.domElement); renderer.domElement.style.display = 'block'; renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, 1, 1, 1500);
+    camera.position.set(95, 75, 120);
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 4, 0); controls.enableDamping = true; controls.maxPolarAngle = Math.PI / 2 - 0.04; controls.minDistance = 25; controls.maxDistance = 420;
+    const hemi = new THREE.HemisphereLight('#eaf3f6', '#7a5a3c', 0.55); scene.add(hemi);
+    const light = new THREE.DirectionalLight('#fff4e0', 1); light.castShadow = true;
+    light.shadow.mapSize.set(2048, 2048); Object.assign(light.shadow.camera, { left:-95, right:95, top:95, bottom:-95, near:10, far:400 }); light.shadow.bias = -0.0006;
+    scene.add(light); scene.add(light.target);
+    const sunBall = new THREE.Mesh(new THREE.SphereGeometry(6, 16, 12), new THREE.MeshBasicMaterial({ color:'#ffd27a', fog:false })); scene.add(sunBall);
+    const pathGeo = new THREE.BufferGeometry(); const path = new THREE.Line(pathGeo, new THREE.LineDashedMaterial({ color:'#e8a33d', dashSize:6, gapSize:4, fog:false })); scene.add(path);
+    scene.fog = new THREE.Fog('#cfe3ea', 260, 700);
+    const site = buildSite(scene);
+    const cellTex = canvasTex(128, 64, (x, w, h) => { x.fillStyle = '#1b2c4d'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(190,210,240,.35)'; x.lineWidth = 1;
+      for (let i = 1; i < 12; i++){ x.beginPath(); x.moveTo(i * w / 12, 0); x.lineTo(i * w / 12, h); x.stroke(); }
+      for (let j = 1; j < 6; j++){ x.beginPath(); x.moveTo(0, j * h / 6); x.lineTo(w, j * h / 6); x.stroke(); }
+      x.strokeStyle = '#c9ced6'; x.lineWidth = 4; x.strokeRect(0, 0, w, h); });
+    const pmat = new THREE.MeshStandardMaterial({ map:cellTex, metalness:.35, roughness:.35 });
+    const panelMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(2.278, 0.045, 1.134), pmat, 1400);
+    panelMesh.castShadow = true; panelMesh.receiveShadow = true; panelMesh.count = 0; scene.add(panelMesh);
+    const labels = [['Sala técnica', site.techPos], ['Grupo diésel', site.genPos]].map(([t, pos]) => {
+      const d = document.createElement('div'); d.textContent = t;
+      d.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;font:600 11px Inter,Arial,sans-serif;color:#14302B;background:rgba(255,253,247,.88);padding:2px 6px;border-radius:4px;white-space:nowrap;transform:translate(-50%,-100%)';
+      el.appendChild(d); return { d, pos };
+    });
+    const compass = el.querySelector('[data-compass]');
+    const resize = () => { const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
+    const ro = new ResizeObserver(resize); ro.observe(el); resize();
+    const v3 = new THREE.Vector3(); let raf = 0;
+    const loop = () => {
+      controls.update();
+      labels.forEach(({ d, pos }) => { v3.copy(pos).project(camera); const vis = v3.z < 1;
+        d.style.display = vis ? 'block' : 'none'; d.style.left = ((v3.x + 1) / 2 * el.clientWidth) + 'px'; d.style.top = ((1 - v3.y) / 2 * el.clientHeight) + 'px'; });
+      if (compass) compass.style.transform = `rotate(${controls.getAzimuthalAngle() / DEG}deg)`;
+      renderer.render(scene, camera); raf = requestAnimationFrame(loop);
+    };
+    st.current = { scene, light, hemi, sunBall, path, pathGeo, panelMesh, wings:site.wings };
+    loop();
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); controls.dispose(); renderer.dispose(); labels.forEach(l => l.d.remove()); renderer.domElement.remove(); st.current = null; };
+  }, []);
+
+  useEffect(() => {
+    const s = st.current; if (!s) return;
+    const slots = panelSlots(s.wings, mode, p.tilt, r.modL, r.modW);
+    s.panelMesh.geometry.dispose(); s.panelMesh.geometry = new THREE.BoxGeometry(r.modL, 0.045, r.modW);
+    const n = Math.min(Math.round(r.panels), slots.length, 1400);
+    for (let i = 0; i < n; i++) s.panelMesh.setMatrixAt(i, slots[i]);
+    s.panelMesh.count = n; s.panelMesh.instanceMatrix.needsUpdate = true;
+    setInfo({ cap:slots.length });
+  }, [r.panels, mode, p.tilt, r.modL, r.modW, err]);
+
+  useEffect(() => {
+    const s = st.current; if (!s) return;
+    const d = sunDir(month, hour), up = Math.max(0, Math.sin(d.alt));
+    s.light.position.set(d.v[0] * 200, Math.max(d.v[1], 0.02) * 200, d.v[2] * 200);
+    s.light.intensity = up > 0 ? 0.25 + 0.95 * Math.min(1, up * 1.6) : 0;
+    s.hemi.intensity = 0.25 + 0.4 * Math.min(1, up * 2);
+    const sky = new THREE.Color(up > 0.25 ? '#cfe3ea' : up > 0 ? '#efd2ac' : '#22313f');
+    s.scene.background = sky; s.scene.fog.color = sky;
+    s.sunBall.visible = d.alt > 0; s.sunBall.position.set(d.v[0] * 300, d.v[1] * 300, d.v[2] * 300);
+    const pts = []; for (let h = 5; h <= 20; h += 0.25){ const q = sunDir(month, h); if (q.alt > 0) pts.push(new THREE.Vector3(q.v[0] * 300, q.v[1] * 300, q.v[2] * 300)); }
+    s.pathGeo.setFromPoints(pts); s.path.computeLineDistances();
+  }, [month, hour, err]);
+
+  if (err) return <div className="rounded-lg border border-line bg-surface p-4 text-sm text-warn font-semibold">{err}</div>;
+  const placed = Math.min(Math.round(r.panels), info.cap);
+  const hh = Math.floor(hour), mm = Math.round((hour - hh) * 60);
+  return (
+    <div className="flex flex-col gap-2">
+      <div ref={box} className="relative rounded-lg border border-line overflow-hidden" style={{ aspectRatio:'4 / 3', maxHeight:'560px', background:'#cfe3ea', touchAction:'none' }}>
+        <div data-compass className="absolute left-3 bottom-3 w-11 h-11 rounded-full grid place-items-center pointer-events-none" style={{ background:'rgba(255,253,247,.9)', border:'1px solid #DCD5C3' }} aria-hidden="true">
+          <svg width="30" height="30" viewBox="-15 -15 30 30"><path d="M0 -12 L4 2 L0 0 L-4 2 Z" fill="#B9442F" /><path d="M0 12 L4 -2 L0 0 L-4 -2 Z" fill="#8C9893" /></svg>
+          <span className="absolute -top-0.5 text-[9px] font-bold" style={{ color:'#B9442F' }}>N</span>
+        </div>
+        <div className="absolute right-2 top-2 text-[11px] rounded-md px-2 py-1 num pointer-events-none" style={{ background:'rgba(255,253,247,.9)', color:'#14302B' }}>
+          {placed < Math.round(r.panels) ? `${nf(placed)} de ${nf(r.panels)} módulos: no caben más en el modelo` : `${nf(placed)} módulos · caben ${nf(info.cap)}`}
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+        <label className="flex items-center gap-2 flex-1 min-w-[220px]">
+          <span className="text-muted whitespace-nowrap">Hora · {MONTHS_L[month]}</span>
+          <input id="hora3d" type="range" min="6" max="19.5" step="0.25" value={hour} onChange={e => setHour(num(e.target.value))} className="flex-1 accent-[var(--accent)]" />
+          <span className="num font-semibold w-12">{String(hh).padStart(2, '0')}:{String(mm).padStart(2, '0')}</span>
+        </label>
+        <div className="flex rounded-md border border-line overflow-hidden" role="group" aria-label="Tipo de montaje">
+          {[['sur', `Estructura ${nf(p.tilt)}° al sur`], ['coplanar', 'Pegado al tejado']].map(([k, t]) =>
+            <button key={k} onClick={() => setP({ ...p, montaje:k })} aria-pressed={mode === k} className={'px-2.5 h-8 font-semibold ' + (mode === k ? 'bg-teal text-onteal' : 'bg-surface hover:bg-sunk')}>{t}</button>)}
+        </div>
+      </div>
+      <p className="text-[11px] text-muted leading-snug num">
+        {sun.alt > 0 ? `Sol a ${nf(sun.alt / DEG)}° de altura, hacia el ${azName(sun.az)}.` : 'El sol está bajo el horizonte.'} Arrastra para girar, rueda o pellizca para acercar.
+        Maqueta aproximada a partir de la vista de satélite y las fotos; la sala técnica y el grupo diésel están en una posición supuesta. Las alas miran al ONO y ESE: pegados al tejado, los módulos quedan orientados al este y al oeste.
+      </p>
+    </div>
+  );
+}
+
+/* ---------- gráficos ---------- */
+function MonthlyCard({ r, p, setP }){
+  const W = 600, Hh = 210, L = 40, B = 182, T = 14, Rr = 10;
+  const max = Math.max(1, ...r.months.map(x => Math.max(x.gen, x.load))) * 1.12;
+  const step = (W - L - Rr) / 12, y = v => B - (v / max) * (B - T);
+  const ticks = [0, .25, .5, .75, 1].map(f => f * max);
+  return (
+    <div className="rounded-lg border border-line bg-surface p-3 flex flex-col gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div><h3 className="font-display font-semibold">Balance mes a mes</h3>
+          <p className="text-[11px] text-muted">Generación FV y consumo medio diario. Pulsa un mes para ver su día tipo.</p></div>
+        <div className="flex gap-3 text-[11px] text-muted">
+          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm" style={{ background:'var(--accent)' }} />Generación</span>
+          <span className="flex items-center gap-1"><span className="w-3 h-1 rounded" style={{ background:'var(--teal)' }} />Consumo</span>
+        </div>
+      </div>
+      <div className="overflow-x-auto">
+        <svg viewBox={`0 0 ${W} ${Hh}`} className="w-full min-w-[460px] h-auto" role="img" aria-label="Gráfico de generación y consumo diario por mes">
+          {ticks.map((t, i) => <g key={i}><line x1={L} x2={W - Rr} y1={y(t)} y2={y(t)} stroke="var(--grid)" />
+            <text x={L - 6} y={y(t) + 3} textAnchor="end" fontSize="10" className="s-muted num">{nf(t)}</text></g>)}
+          <text x={4} y={T - 4} fontSize="10" className="s-muted">kWh/día</text>
+          {r.months.map((x, i) => {
+            const cx = L + step * i + step / 2, bw = step * .56, isSel = i === r.sel;
+            return <g key={i} onClick={() => setP({ ...p, mesSel:i })} style={{ cursor:'pointer' }}>
+              {isSel && <rect x={L + step * i + 1} y={T - 6} width={step - 2} height={B - T + 6} fill="var(--sunk)" rx="3" />}
+              <rect x={cx - bw / 2} y={y(x.gen)} width={bw} height={Math.max(0, B - y(x.gen))} rx="2" fill="var(--accent)" opacity={isSel ? 1 : .8} />
+              {x.load > 0 && <line x1={cx - step * .42} x2={cx + step * .42} y1={y(x.load)} y2={y(x.load)} stroke="var(--teal)" strokeWidth="3" strokeLinecap="round" />}
+              <text x={cx} y={B + 14} textAnchor="middle" fontSize="11" fontWeight={isSel ? 700 : 400} className={isSel ? 's-ink' : 's-muted'}>{MONTHS[i]}</text>
+              {x.load > 0 && <text x={cx} y={B + 26} textAnchor="middle" fontSize="9" fill={x.cov >= .9 ? 'var(--good)' : 'var(--warn)'} className="num">{nf(x.cov * 100)}%</text>}
+            </g>;
+          })}
+          <line x1={L} x2={W - Rr} y1={B} y2={B} stroke="var(--line)" />
+        </svg>
+      </div>
+      <div className="flex flex-col gap-2">
+        <p className="text-[11px] font-semibold">Irradiación en el plano de los módulos (kWh/m² al mes, PVGIS)</p>
+        <ArrayInputs idp="irr-" values={p.irrMes} labels={MONTHS} cols="grid-cols-6 sm:grid-cols-12" onChange={v => setP({ ...p, irrMes:v })} />
+        <p className="text-[11px] font-semibold mt-1">Consumo medio diario del hospital (kWh/día)</p>
+        <ArrayInputs idp="cons-" values={p.consMes} labels={MONTHS} cols="grid-cols-6 sm:grid-cols-12" onChange={v => setP({ ...p, consMes:v })} />
+        <p className="text-[10px] text-muted leading-snug">Consumo mensual ÷ días del mes = kWh/día. Puedes pegar 12 valores seguidos desde una hoja de cálculo en la primera casilla.{GUIDE ? ' Guía: febrero (14.112 kWh/mes) y septiembre (10.057 kWh/mes) son datos mensuales; marzo es el día del 11 de marzo en VRM; el resto, la media estimada de 430.' : ''}</p>
+      </div>
+    </div>
+  );
+}
+
+function HourlyCard({ r, p, setP }){
+  const W = 600, Hh = 220, L = 40, B = 188, T = 14, Rr = 34;
+  const hs = r.cur.hourly;
+  const max = Math.max(1, ...hs.map(h => Math.max(h.pv, h.ld))) * 1.12;
+  const step = (W - L - Rr) / 24, y = v => B - (v / max) * (B - T), ys = s => B - s * (B - T);
+  const bw = step * .28;
+  const socPath = hs.map((h, i) => `${i ? 'L' : 'M'}${(L + step * i + step / 2).toFixed(1)} ${ys(h.soc).toFixed(1)}`).join(' ');
+  const defDay = r.cur.def;
+  return (
+    <div className="rounded-lg border border-line bg-surface p-3 flex flex-col gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div><h3 className="font-display font-semibold">Día tipo de {MONTHS_L[r.sel]}</h3>
+          <p className="text-[11px] text-muted">Simulación hora a hora con tu perfil de consumo y tus baterías.</p></div>
+        <div className="flex flex-wrap gap-3 text-[11px] text-muted">
+          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm" style={{ background:'var(--teal)' }} />Consumo</span>
+          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm" style={{ background:'var(--accent)' }} />Solar</span>
+          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded-sm" style={{ background:'var(--gen)' }} />Grupo diésel</span>
+          <span className="flex items-center gap-1"><span className="w-4 border-t-2 border-dashed" style={{ borderColor:'var(--ink)' }} />Carga batería</span>
+        </div>
+      </div>
+      <div className="overflow-x-auto">
+        <svg viewBox={`0 0 ${W} ${Hh}`} className="w-full min-w-[460px] h-auto" role="img" aria-label={`Día tipo de ${MONTHS_L[r.sel]}: consumo, producción solar, aporte del grupo diésel y carga de batería por hora`}>
+          {[0, .25, .5, .75, 1].map((f, i) => <g key={i}><line x1={L} x2={W - Rr} y1={y(f * max)} y2={y(f * max)} stroke="var(--grid)" />
+            <text x={L - 6} y={y(f * max) + 3} textAnchor="end" fontSize="10" className="s-muted num">{nf(f * max)}</text>
+            <text x={W - Rr + 6} y={ys(f) + 3} fontSize="10" className="s-muted num">{nf(f * 100)}%</text></g>)}
+          <text x={4} y={T - 4} fontSize="10" className="s-muted">kWh</text>
+          {hs.map((h, i) => { const x0 = L + step * i + step / 2; return <g key={i}>
+            <rect x={x0 - bw * 1.5} y={y(h.ld)} width={bw} height={Math.max(0, B - y(h.ld))} fill="var(--teal)" rx="1" />
+            <rect x={x0 - bw * .5} y={y(h.pv)} width={bw} height={Math.max(0, B - y(h.pv))} fill="var(--accent)" rx="1" />
+            {h.def > 0.01 && <rect x={x0 + bw * .5} y={y(h.def)} width={bw} height={Math.max(0, B - y(h.def))} fill="var(--gen)" rx="1" />}
+            {i % 3 === 0 && <text x={x0} y={B + 14} textAnchor="middle" fontSize="10" className="s-muted num">{String(i).padStart(2, '0')}h</text>}
+          </g>; })}
+          {r.battNom > 0 && <path d={socPath} fill="none" stroke="var(--ink)" strokeWidth="1.8" strokeDasharray="5 4" />}
+          <line x1={L} x2={W - Rr} y1={B} y2={B} stroke="var(--line)" />
+        </svg>
+      </div>
+      <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs num">
+        <div><dt className="text-muted">Consumo</dt><dd className="font-semibold">{nf(r.cur.load)} kWh/día</dd></div>
+        <div><dt className="text-muted">Solar aprovechada</dt><dd className="font-semibold">{nf(r.cur.solar)} kWh/día</dd></div>
+        <div><dt className="text-muted">Grupo diésel</dt><dd className={'font-semibold ' + (defDay > 0.5 ? 'text-warn' : '')}>{nf(defDay)} kWh/día</dd></div>
+        <div><dt className="text-muted">Consumo sin sol</dt><dd className="font-semibold">{nf(r.nightShare * 100)} %</dd></div>
+      </dl>
+      <div className="flex flex-col gap-2">
+        <p className="text-[11px] font-semibold">Perfil horario de un día habitual (kWh en cada hora, de VRM)</p>
+        <ArrayInputs idp="h-" values={p.perfil} labels={p.perfil.map((_, i) => String(i).padStart(2, '0') + 'h')} cols="grid-cols-6 sm:grid-cols-12" onChange={v => setP({ ...p, perfil:v })} />
+        <label className="flex items-center justify-between gap-2 text-xs text-muted">
+          <span>Pico de potencia instantáneo medido</span>
+          <span className="flex items-center gap-1"><input id="pico" type="number" min="0" step="1" value={p.pico} onChange={e => setP({ ...p, pico:Math.max(0, num(e.target.value)) })} className="field num w-20 h-8 px-2 text-right text-sm text-ink" />kW</span>
+        </label>
+        <p className="text-[10px] text-muted leading-snug">El perfil da la forma del día y se escala al consumo de cada mes. Si lo dejas vacío se supone un consumo constante. La hora de más consumo equivale a {nf(r.maxHour)} kW de media; el pico instantáneo es mayor (arranques de motores y compresores).{GUIDE ? ' Guía: valores leídos a ojo de la gráfica del 11 de marzo; el pico de 70 kW es una estimación.' : ''}</p>
+      </div>
+    </div>
+  );
+}
+
+function HospitalPanel({ r, p, setP }){
+  const cur = r.cur;
+  const [view, setView] = useState('2d');
+  const chips = [
+    ['Cubierta', `${nf(r.panels)} módulos · ${nf(r.kWp, 1)} kWp`, r.dimsMissing > 0 ? `Falta el tamaño de ${nf(r.dimsMissing)} módulos: se suponen 2,6 m²` : `${nf(r.area)} de ${nf(p.area, 1)} m² de captación`, r.dimsMissing === 0 && (r.area <= p.area || r.panels === 0)],
+    ['Baterías', `${nf(r.batN)} uds · ${nf(r.battNom)} kWh`, `${nf(r.util)} kWh útiles, ${nf(r.reserve)} reservados para cargas críticas`, true],
+    ['Inversores', `Baterías ${nf(r.invKW)} kW · FV ${nf(r.pvKW)} kW`, r.invKW >= r.peak ? `Cubren el pico de ${nf(r.peak)} kW` : `No cubren el pico de ${nf(r.peak)} kW`, r.invKW >= r.peak],
+    ['Grupo diésel existente', `${nf(cur.def)} kWh/día en ${MONTHS_L[r.sel]}`, `${nf(r.litrosRest)} L/año de gasóleo que aún harían falta`, cur.def < 0.5],
+    ['Formación y asistencia', `${nf(r.vr)} gafas en Lunsar · ${nf(r.vrRemote)} en Euskadi`, r.link > 0 ? 'Con conexión a internet (cuota del hospital)' : 'Sin conexión: no hay asistencia remota', r.remoteReady || r.vrRemote === 0],
+    ['Carga en cubierta', r.roofLoad > 0 ? `${nf(r.roofLoad, 1)} kg/m² añadidos` : 'Sin módulos', p.cargaAdm > 0 ? (r.roofLoad <= p.cargaAdm ? `Admisible: ${nf(p.cargaAdm)} kg/m²` : `Supera los ${nf(p.cargaAdm)} kg/m² admisibles`) : 'Falta la carga admisible de la cubierta', p.cargaAdm > 0 && r.roofLoad <= p.cargaAdm],
+  ];
+  return (
+    <section aria-labelledby="h-hosp" className="flex flex-col gap-3 min-w-0">
+      <div><p className="eyebrow">2 · Hospital y balance energético</p><h2 id="h-hosp" className="font-display text-xl font-semibold">Hospital San Juan de Dios, Mabessene</h2></div>
+      <div className="flex rounded-md border border-line overflow-hidden self-start text-xs" role="group" aria-label="Vista del hospital">
+        {[['2d', 'Esquema 2D'], ['3d', 'Maqueta 3D']].map(([k, t]) => <button key={k} onClick={() => setView(k)} aria-pressed={view === k}
+          className={'px-3 h-8 font-semibold ' + (view === k ? 'bg-teal text-onteal' : 'bg-surface hover:bg-sunk')}>{t}</button>)}
+      </div>
+      {view === '2d' ? <div className="rounded-lg border border-line overflow-hidden bg-surface"><Hospital r={r} p={p} /></div> : <Hospital3D r={r} p={p} setP={setP} />}
+      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        {chips.map(([k, v, s, ok]) => <div key={k} className="rounded-md bg-surface border border-line px-3 py-2 min-w-0">
+          <dt className="text-[11px] text-muted uppercase tracking-wider font-semibold">{k}</dt>
+          <dd className="num text-sm font-semibold">{v}</dd>
+          <dd className={'text-[11px] ' + (ok ? 'text-muted' : 'text-warn font-semibold')}>{s}</dd></div>)}
+      </dl>
+      <MonthlyCard r={r} p={p} setP={setP} />
+      <HourlyCard r={r} p={p} setP={setP} />
+      <div className="rounded-md border border-line bg-sunk px-3 py-2 text-xs text-muted leading-relaxed flex flex-col gap-1.5">
+        {GUIDE ? <>
+          <p><span className="font-semibold text-ink">Recurso solar:</span> global horizontal 5,019 · directa normal 2,916 · difusa 2,838 kWh/m²·día. Latitud 8° N, 20–33 °C a lo largo del año. Amanece hacia las 06:40 y anochece hacia las 18:50.</p>
+          <p><span className="font-semibold text-ink">Cubierta:</span> 710,4 m² de captación, 1.290 m² de cubierta requerida y 3.200 m² construidos. El edificio mira al noroeste: estructura inclinada {nf(p.tilt)}° hacia el sur.</p>
+          <p><span className="font-semibold text-ink">Contexto:</span> el hospital ya tiene una instalación con monitorización VRM. Esta es la propuesta de referencia para comparar con los diseños del alumnado.</p>
+        </> : <>
+          <p><span className="font-semibold text-ink">Tu diseño:</span> el hospital ya tiene una instalación. Partiendo de los datos reales del dossier (irradiación, clima, cubierta, consumos y perfil horario), propón cómo la harías tú, incluida la formación y la asistencia remota en realidad virtual desde Euskadi.</p>
+          <p>Introduce los datos en las tablas de esta columna y en los parámetros de la derecha: el esquema, los gráficos y el presupuesto se actualizan solos.</p>
+        </>}
+      </div>
+    </section>
+  );
+}
+
+/* ---------- presupuesto e impacto ---------- */
+function Param({ id, label, value, onChange, step=0.01, suffix }){
+  return <label className="flex items-center justify-between gap-2 text-xs text-muted">
+    <span className="min-w-0">{label}</span>
+    <span className="flex items-center gap-1 shrink-0">
+      <input id={id} type="number" step={step} value={value} onChange={e => onChange(num(e.target.value))} className="field num w-20 h-8 px-2 text-right text-sm text-ink" />
+      <span className="w-12">{suffix || ''}</span>
+    </span>
+  </label>;
+}
+
+function Card({ title, children }){
+  return <div className="rounded-lg border border-line bg-surface p-3 flex flex-col gap-2">{title && <p className="text-xs font-semibold">{title}</p>}{children}</div>;
+}
+
+function Budget({ r, p, setP, onSheet }){
+  const set = k => v => setP({ ...p, [k]: v });
+  const setCrit = (id, patch) => setP({ ...p, crit: p.crit.map(c => c.id === id ? { ...c, ...patch } : c) });
+  const worstCov = r.months[r.worst].cov;
+  const checks = [
+    [worstCov >= 0.9, `Peor mes (${MONTHS_L[r.worst]}): ${nf(worstCov * 100)} % solar`],
+    [r.invKW >= r.peak && r.peak > 0, r.peak <= 0 ? 'Falta el pico de potencia' : r.invKW >= r.peak ? 'Inversores cubren el pico' : 'Inversores no cubren el pico'],
+    [r.dcac >= 1 && r.dcac <= 1.3, r.pvKW > 0 ? `Relación CC/CA ${nf(r.dcac, 2)}` : 'Faltan inversores FV'],
+    [r.autonomy >= 6, r.autonomy >= 6 ? 'Cargas críticas ≥ 6 h' : 'Cargas críticas < 6 h'],
+    [r.area <= p.area && r.panels > 0, r.area <= p.area ? 'Cabe en la cubierta' : 'Excede la superficie de captación'],
+    [r.remoteReady, r.remoteReady ? 'Asistencia remota lista' : 'Asistencia remota incompleta'],
+  ];
+  const groups = [...new Set(CHECKS.map(c => c.g))];
+  return (
+    <section aria-labelledby="h-bud" className="flex flex-col gap-3 min-w-0">
+      <div><p className="eyebrow">3 · Presupuesto e impacto</p><h2 id="h-bud" className="font-display text-xl font-semibold">Resultado en tiempo real</h2></div>
+
+      <div className="rounded-lg bg-teal text-onteal p-4">
+        <p className="text-[11px] uppercase tracking-wider font-semibold opacity-80">Presupuesto total</p>
+        <p className="num font-display text-4xl font-bold leading-tight">{eur(r.total)}</p>
+        <p className="num text-xs opacity-80">{r.ahorro > 0 ? `Gasóleo evitado: ${eur(r.ahorro)} al año` : 'Introduce el precio del gasóleo para ver el ahorro'}</p>
+      </div>
+
+      <Card title="Subtotal por categoría">
+        <ul className="flex flex-col gap-2">
+          {CATS.map(c => { const v = r.sub[c.id] || 0, pct = r.total > 0 ? v / r.total : 0; return (
+            <li key={c.id} className="text-xs">
+              <div className="flex justify-between gap-2"><span className="min-w-0">{c.name}</span><span className="num font-semibold whitespace-nowrap">{eur(v)} <span className="text-muted font-normal">· {nf(pct * 100)} %</span></span></div>
+              <div className="h-1.5 rounded-full bg-sunk mt-1 overflow-hidden"><div className="h-full rounded-full" style={{ width: (pct * 100) + '%', background: c.id === 'bat' || c.id === 'gen' ? 'var(--accent)' : 'var(--teal)' }} /></div>
+            </li>); })}
+        </ul>
+      </Card>
+
+      <label className="flex items-center justify-between gap-2 text-xs text-muted">
+        <span>Mes de cálculo</span>
+        <select id="mes" value={p.mesSel} onChange={e => set('mesSel')(e.target.value === 'peor' ? 'peor' : num(e.target.value))} className="field h-8 px-2 text-sm text-ink">
+          <option value="peor">Peor mes ({MONTHS_L[r.worst]})</option>
+          {MONTHS_L.map((m, i) => <option key={i} value={i}>{m[0].toUpperCase() + m.slice(1)}</option>)}
+        </select>
+      </label>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded-lg border border-line bg-surface p-3"><p className="text-[11px] text-muted">Cobertura solar en {MONTHS_L[r.sel]}</p><p className="num font-display text-2xl font-bold">{nf(r.cur.cov * 100)} %</p><p className="text-[10px] text-muted">Año completo: {nf(r.covYear * 100)} %</p></div>
+        <div className="rounded-lg border border-line bg-surface p-3"><p className="text-[11px] text-muted">Autonomía cargas críticas</p><p className="num font-display text-2xl font-bold">{nf(r.autonomy, 1)} h</p><p className="text-[10px] text-muted">{nf(r.critKW, 1)} kW · solo quirófanos {nf(r.autonomyQ, 1)} h</p></div>
+        <div className="rounded-lg border border-line bg-surface p-3"><p className="text-[11px] text-muted">Gasóleo evitado</p><p className="num font-display text-2xl font-bold">{nf(r.litrosEvit / 1000, 1)} m³/año</p><p className="text-[10px] text-muted">{eur(r.ahorro)} al año</p></div>
+        <div className="rounded-lg border border-line bg-surface p-3"><p className="text-[11px] text-muted">CO₂ evitado frente a diésel</p><p className="num font-display text-2xl font-bold">{nf(r.co2, 1)} t/año</p><p className="text-[10px] text-muted">{nf(r.solarYear / 1000)} MWh solares al año</p></div>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {checks.map(([ok, t]) => <span key={t} className={'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-1 rounded-full border ' + (ok ? 'text-good border-good' : 'text-warn border-warn')}>
+          <span aria-hidden="true">{ok ? '●' : '▲'}</span>{t}</span>)}
+      </div>
+
+      <Card title="Cargas críticas 24/7">
+        {p.crit.map(c => <div key={c.id} className="flex items-center gap-2 text-xs">
+          <input id={'cr-' + c.id} type="checkbox" checked={c.on} onChange={e => setCrit(c.id, { on: e.target.checked })} />
+          <label htmlFor={'cr-' + c.id} className="flex-1 min-w-0">{c.name}</label>
+          <input id={'crk-' + c.id} type="number" step="0.5" min="0" value={c.kw} aria-label={'Potencia de ' + c.name}
+            onChange={e => setCrit(c.id, { kw: Math.max(0, num(e.target.value)) })} className="field num w-16 h-7 px-2 text-right text-ink" />
+          <span className="w-6 text-muted">kW</span>
+        </div>)}
+        <Param id="res" label="Reserva de batería para cargas críticas" value={p.reserva} onChange={set('reserva')} step={1} suffix="%" />
+        <p className="text-[10px] text-muted leading-snug">{GUIDE ? 'Potencias de ejemplo: sustitúyelas por las medidas.' : 'Introduce la potencia de cada carga crítica y marca las que debe cubrir la reserva.'} La reserva no se usa en el día a día: queda para un fallo.</p>
+      </Card>
+
+      <Card title="Pérdidas del generador">
+        <Param id="soilS" label="Polvo en harmatán (dic–abr)" value={p.soilSeca} onChange={set('soilSeca')} step={1} suffix="%" />
+        <Param id="soilL" label="Polvo en lluvias (may–nov)" value={p.soilLluvia} onChange={set('soilLluvia')} step={1} suffix="%" />
+        <Param id="tamb" label="Temperatura ambiente en horas de sol" value={p.tamb} onChange={set('tamb')} step={1} suffix="°C" />
+        <Param id="noct" label="NOCT del módulo" value={p.noct} onChange={set('noct')} step={1} suffix="°C" />
+        <Param id="gam" label="Coeficiente de temperatura" value={p.gamma} onChange={set('gamma')} suffix="%/°C" />
+        <Param id="otr" label="Cables, inversor y otras" value={p.otras} onChange={set('otras')} step={1} suffix="%" />
+        <p className="text-[11px] num">Célula a {nf(r.tcell)} °C → pérdida por calor −{nf(r.lossT * 100, 1)} %. Rendimiento global en {MONTHS_L[r.sel]}: <b>{nf(r.cur.pr, 3)}</b></p>
+      </Card>
+
+      <Card title="Gasóleo y emisiones">
+        <Param id="precio" label="Precio del gasóleo (leones nuevos)" value={p.precio} onChange={set('precio')} step={0.001} suffix="SLE/L" />
+        <Param id="cambio" label="Tipo de cambio" value={p.cambio} onChange={set('cambio')} step={0.01} suffix="SLE/€" />
+        <Param id="lk" label="Consumo del grupo diésel" value={p.lkwh} onChange={set('lkwh')} suffix="L/kWh" />
+        <Param id="ef" label="Emisiones del diésel" value={p.ef} onChange={set('ef')} suffix="kg/kWh" />
+        <p className="text-[11px] num">Gasóleo a {eur(r.precioEur, 2)}/L. Con este diseño aún harían falta {nf(r.litrosRest)} L/año ({eur(r.gastoRest)}).</p>
+        <p className="text-[10px] text-muted leading-snug">Desde 2022, 1 leone nuevo (SLE) = 1.000 leones antiguos. Un precio de «Le 52.819» en leones antiguos son 52,819 SLE.</p>
+      </Card>
+
+      <Card title="Estructura y cubierta">
+        <Param id="adm" label="Carga admisible de la cubierta" value={p.cargaAdm} onChange={set('cargaAdm')} step={1} suffix="kg/m²" />
+        <Param id="estkg" label="Peso de estructura por módulo" value={p.estrKg} onChange={set('estrKg')} step={0.5} suffix="kg" />
+        <Param id="area" label="Superficie de captación disponible" value={p.area} onChange={set('area')} step={0.1} suffix="m²" />
+        <Param id="tilt" label="Inclinación de los módulos" value={p.tilt} onChange={set('tilt')} step={1} suffix="°" />
+        <p className="text-[11px] num">Módulo de {nf(r.modKg, 1)} kg (del catálogo). Carga añadida: <b>{nf(r.roofLoad, 1)} kg/m²</b> {p.cargaAdm > 0 ? (r.roofLoad <= p.cargaAdm ? '· dentro de lo admisible' : '· supera lo admisible') : '· falta la carga admisible (pídela al arquitecto o al responsable de mantenimiento)'}</p>
+      </Card>
+
+      <Card title={`Comprobaciones técnicas · ${r.checksDone} de ${CHECKS.length}`}>
+        {groups.map(g => <div key={g} className="flex flex-col gap-1.5">
+          <p className="text-[11px] text-muted uppercase tracking-wider font-semibold mt-1">{g}</p>
+          {CHECKS.filter(c => c.g === g).map(c => <label key={c.id} className="flex items-start gap-2 text-xs">
+            <input id={'ck-' + c.id} type="checkbox" className="mt-0.5" checked={!!p.checks[c.id]} onChange={e => setP({ ...p, checks:{ ...p.checks, [c.id]: e.target.checked } })} />
+            <span>{c.t}</span></label>)}
+        </div>)}
+        <p className="text-[10px] text-muted leading-snug">Marca cada punto cuando esté justificado en la memoria del proyecto.</p>
+      </Card>
+
+      <details className="rounded-lg border border-line bg-surface p-3" open={!GUIDE}>
+        <summary className="text-xs font-semibold cursor-pointer">Baterías y climatización</summary>
+        <div className="flex flex-col gap-2 mt-3">
+          <Param id="dod" label="Profundidad de descarga" value={p.dod} onChange={set('dod')} suffix="(0–1)" />
+          <Param id="cli" label="Climatización sala de baterías" value={p.clima} onChange={set('clima')} step={1} suffix="kWh/d" />
+          <p className="text-[10px] text-muted leading-snug">La climatización se suma al consumo de cada mes.</p>
+        </div>
+      </details>
+
+      <button onClick={onSheet} className="h-11 rounded-lg bg-accent text-[#14302B] font-display font-bold">Generar ficha resumen</button>
+    </section>
+  );
+}
+
+/* ---------- modales ---------- */
+function Modal({ title, onClose, children, wide }){
+  useEffect(() => { const k = e => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto" style={{ background:'rgba(10,20,18,.55)', padding:'max(16px, env(safe-area-inset-top,0px)) max(16px, env(safe-area-inset-right,0px)) 16px max(16px, env(safe-area-inset-left,0px))' }}
+         onClick={e => e.target === e.currentTarget && onClose()} role="dialog" aria-modal="true" aria-label={title}>
+      <div className={'w-full rounded-xl bg-surface border border-line shadow-xl my-6 ' + (wide ? 'max-w-3xl' : 'max-w-lg')}>
+        <div className="flex items-center justify-between px-4 py-3 border-b border-line">
+          <h3 className="font-display font-semibold text-lg">{title}</h3>
+          <button onClick={onClose} aria-label="Cerrar" className="w-8 h-8 grid place-items-center rounded-md hover:bg-sunk">{Ico.x}</button>
+        </div>
+        <div className="p-4">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+function copyText(text, el, setMsg){
+  const fallback = () => { if (el) { el.focus(); el.select(); } setMsg('Texto seleccionado: cópialo con Ctrl+C.'); };
+  try { navigator.clipboard.writeText(text).then(() => setMsg('Copiado al portapapeles.'), fallback); } catch(e) { fallback(); }
+}
+
+function ExportModal({ items, p, grupo, onClose }){
+  const [msg, setMsg] = useState('');
+  const json = JSON.stringify({ proyecto:'Ekibizi', grupo, fecha:new Date().toISOString().slice(0,10), params:p, items }, null, 2);
+  const ref = useRef(null);
+  return <Modal title="Exportar precios (JSON)" onClose={onClose}>
+    <p className="text-xs text-muted mb-2">Copia este texto y guárdalo en un archivo <b>.json</b>. Incluye materiales, precios y todos los datos de cálculo. Podrás recuperarlo con «Importar precios» en cualquier navegador.{GUIDE ? '' : ' Para entregar tu diseño, envía este archivo al profesorado.'}</p>
+    <textarea id="exp-json" ref={ref} readOnly value={json} className="field num w-full h-72 p-2 font-mono text-[11px]" />
+    <div className="flex items-center gap-2 mt-3">
+      <button onClick={() => copyText(json, ref.current, setMsg)} className="h-9 px-3 rounded-md bg-teal text-onteal font-semibold text-sm">Copiar JSON</button>
+      <span className="text-xs text-muted">{msg}</span>
+    </div>
+  </Modal>;
+}
+
+function ImportModal({ onImport, onClose }){
+  const [text, setText] = useState('');
+  const [msg, setMsg] = useState('');
+  const readFile = e => { const f = e.target.files && e.target.files[0]; if (!f) return; const fr = new FileReader(); fr.onload = () => setText(String(fr.result)); fr.readAsText(f); };
+  const go = () => {
+    try {
+      let t = String(text).replace(/^﻿/, '').replace(/[“”„«»]/g, '"').replace(/[‘’]/g, "'").replace(/ /g, ' ').trim();
+      const a = t.search(/[\[{]/), z = Math.max(t.lastIndexOf('}'), t.lastIndexOf(']'));
+      if (a > 0 || (z > -1 && z < t.length - 1)) t = t.slice(Math.max(a, 0), z + 1);
+      const d = JSON.parse(t);
+      const items = Array.isArray(d) ? d : d.items;
+      if (!Array.isArray(items) || !items.every(it => it && it.name && it.cat)) throw new Error('falta la lista de materiales o algún material no tiene nombre o categoría');
+      const clean = items.map((it, i) => ({ ...it, id: it.id || 'imp' + i, qty: num(it.qty), price: num(it.price), cat: CATS.some(c => c.id === it.cat) ? it.cat : (it.cat === 'mto' ? 'mto' : 'cab') }));
+      onImport(clean, Array.isArray(d) ? null : d.params, Array.isArray(d) ? null : d.grupo);
+    } catch(e) { setMsg('El texto no es un JSON de precios válido. Usa el formato que genera «Exportar precios», sin pasarlo por Word ni por mensajería.' + (e && e.message ? ' Detalle: ' + e.message : '')); }
+  };
+  return <Modal title="Importar precios" onClose={onClose}>
+    <div className="flex flex-col gap-2 text-sm">
+      <label className="text-xs text-muted flex flex-col gap-1">Elige un archivo .json
+        <input id="imp-file" type="file" accept=".json,.txt,application/json,text/plain" onChange={readFile} className="text-xs" /></label>
+      <label className="text-xs text-muted flex flex-col gap-1">o pega el contenido aquí
+        <textarea id="imp-text" value={text} onChange={e => setText(e.target.value)} className="field w-full h-48 p-2 font-mono text-[11px]" /></label>
+      {msg && <p className="text-xs text-warn font-semibold">{msg}</p>}
+      <p className="text-[11px] text-muted">Importar sustituye el diseño actual.</p>
+      <div className="flex justify-end gap-2"><button onClick={onClose} className="h-9 px-3 rounded-md border border-line">Cancelar</button>
+        <button onClick={go} disabled={!text.trim()} className="h-9 px-3 rounded-md bg-teal text-onteal font-semibold disabled:opacity-50">Importar</button></div>
+    </div>
+  </Modal>;
+}
+
+function SheetModal({ items, r, p, grupo, onClose }){
+  const [msg, setMsg] = useState('');
+  const date = new Date().toLocaleDateString('es-ES', { day:'numeric', month:'long', year:'numeric' });
+  const used = items.filter(it => num(it.qty) > 0);
+  const critTxt = p.crit.filter(c => c.on).map(c => `${c.name} ${nf(c.kw, 1)} kW`).join(', ');
+  const lines = [];
+  lines.push('PROYECTO EKIBIZI · Ficha resumen de presupuesto' + (grupo ? ' · ' + grupo : ''), 'Hospital San Juan de Dios, Mabessene (Lunsar, Sierra Leona) · ' + date, '');
+  CATS.forEach(c => { const l = used.filter(it => it.cat === c.id); if (!l.length) return;
+    lines.push(c.name.toUpperCase());
+    l.forEach(it => lines.push(`  ${it.name} — ${nf(num(it.qty))} ${it.unit||'ud'} × ${eur(num(it.price),2)} = ${eur(num(it.qty)*num(it.price))}`));
+    lines.push(`  Subtotal: ${eur(r.sub[c.id])}`, ''); });
+  lines.push(`TOTAL: ${eur(r.total)}`, '');
+  lines.push(`Generador ${nf(r.kWp,1)} kWp (${nf(r.area)} m², ${nf(p.tilt)}° sur) · Baterías ${nf(r.battNom)} kWh · Inversores de baterías ${nf(r.invKW)} kW (pico ${nf(r.peak)} kW) · Inversores FV ${nf(r.pvKW)} kW`);
+  lines.push('Cobertura solar por mes: ' + r.months.map(x => `${MONTHS[x.m]} ${nf(x.cov*100)} %`).join(' · '));
+  lines.push(`Año: ${nf(r.covYear*100)} % solar · gasóleo evitado ${nf(r.litrosEvit)} L (${eur(r.ahorro)}) · CO₂ evitado ${nf(r.co2,1)} t`);
+  lines.push(`Autonomía cargas críticas (${critTxt || 'ninguna'}): ${nf(r.autonomy,1)} h`);
+  lines.push(`Formación RV: ${nf(r.vr)} gafas en Lunsar, ${nf(r.vrRemote)} en Euskadi, conexión ${r.link > 0 ? 'sí' : 'no'}`);
+  lines.push(`Comprobaciones técnicas (${r.checksDone}/${CHECKS.length}): ` + CHECKS.map(c => (p.checks[c.id] ? '[x] ' : '[ ] ') + c.t).join('; '));
+  const text = lines.join('\n');
+  const kpis = [['Generador', nf(r.kWp,1) + ' kWp'], ['Baterías', nf(r.battNom) + ' kWh'], ['Inversores', `${nf(r.invKW)} + ${nf(r.pvKW)} kW`], ['Gafas RV', `${nf(r.vr)} + ${nf(r.vrRemote)}`]];
+  return <Modal title="Ficha resumen" onClose={onClose} wide>
+    <article className="rounded-lg border border-line p-5 bg-bg flex flex-col gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-2 border-b border-line pb-3">
+        <div><p className="eyebrow">Proyecto Ekibizi</p><h4 className="font-display text-2xl font-bold">Instalación fotovoltaica hospitalaria</h4>
+          <p className="text-xs text-muted">Hospital San Juan de Dios · Mabessene, Lunsar (Sierra Leona)</p></div>
+        <p className="text-xs text-muted text-right">{grupo && <b className="block text-ink">{grupo}</b>}{date}</p>
+      </header>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {kpis.map(([k,v]) => <div key={k}><p className="text-[11px] text-muted">{k}</p><p className="num font-semibold">{v}</p></div>)}
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs num">
+          <thead><tr className="text-left text-muted border-b border-line"><th className="py-1.5 pr-2 font-semibold">Material</th><th className="py-1.5 px-2 text-right font-semibold">Cant.</th><th className="py-1.5 px-2 text-right font-semibold">Precio</th><th className="py-1.5 pl-2 text-right font-semibold">Importe</th></tr></thead>
+          <tbody>
+            {CATS.map(c => { const l = used.filter(it => it.cat === c.id); if (!l.length) return null; return (
+              <React.Fragment key={c.id}>
+                <tr><td colSpan="4" className="pt-3 pb-1 font-display font-semibold text-sm">{c.name}</td></tr>
+                {l.map(it => <tr key={it.id} className="border-b border-line"><td className="py-1 pr-2">{it.name}</td><td className="py-1 px-2 text-right whitespace-nowrap">{nf(num(it.qty))} {it.unit||'ud'}</td><td className="py-1 px-2 text-right whitespace-nowrap">{eur(num(it.price),2)}</td><td className="py-1 pl-2 text-right whitespace-nowrap">{eur(num(it.qty)*num(it.price))}</td></tr>)}
+                <tr><td colSpan="3" className="py-1 text-right text-muted">Subtotal {c.name}</td><td className="py-1 pl-2 text-right font-semibold whitespace-nowrap">{eur(r.sub[c.id])}</td></tr>
+              </React.Fragment>); })}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex justify-between items-baseline border-t-2 border-ink pt-2"><span className="font-display font-semibold">Total</span><span className="num font-display text-2xl font-bold">{eur(r.total)}</span></div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-[11px] num">
+          <thead><tr className="text-muted"><th className="text-left py-1 font-semibold">kWh/día</th>{MONTHS.map(m => <th key={m} className="text-right py-1 font-semibold">{m}</th>)}</tr></thead>
+          <tbody>
+            <tr className="border-t border-line"><td className="py-1">Generación</td>{r.months.map(x => <td key={x.m} className="text-right">{nf(x.gen)}</td>)}</tr>
+            <tr className="border-t border-line"><td className="py-1">Consumo</td>{r.months.map(x => <td key={x.m} className="text-right">{nf(x.load)}</td>)}</tr>
+            <tr className="border-t border-line"><td className="py-1">Solar %</td>{r.months.map(x => <td key={x.m} className={'text-right font-semibold ' + (x.cov >= .9 ? 'text-good' : 'text-warn')}>{nf(x.cov * 100)}</td>)}</tr>
+          </tbody>
+        </table>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
+        <div className="rounded-md bg-surface border border-line p-2"><p className="text-[11px] text-muted">Solar en el año</p><p className="num font-semibold">{nf(r.covYear*100)} %</p></div>
+        <div className="rounded-md bg-surface border border-line p-2"><p className="text-[11px] text-muted">Cargas críticas</p><p className="num font-semibold">{nf(r.autonomy,1)} h</p></div>
+        <div className="rounded-md bg-surface border border-line p-2"><p className="text-[11px] text-muted">Gasóleo evitado</p><p className="num font-semibold">{eur(r.ahorro)}/año</p></div>
+        <div className="rounded-md bg-surface border border-line p-2"><p className="text-[11px] text-muted">CO₂ evitado</p><p className="num font-semibold">{nf(r.co2,1)} t/año</p></div>
+      </div>
+      <div className="text-xs">
+        <p className="font-semibold mb-1">Comprobaciones técnicas · {r.checksDone} de {CHECKS.length}</p>
+        <ul className="grid sm:grid-cols-2 gap-x-4 gap-y-0.5">{CHECKS.map(c => <li key={c.id} className={p.checks[c.id] ? '' : 'text-warn'}>{p.checks[c.id] ? '✓' : '○'} {c.t}{p.checks[c.id] ? '' : ' (pendiente)'}</li>)}</ul>
+      </div>
+      <p className="text-[11px] text-muted leading-snug">Simulación hora a hora del día tipo de cada mes con irradiación en el plano, pérdidas por calor (−{nf(r.lossT*100,1)} %), polvo ({nf(p.soilSeca)} % en harmatán, {nf(p.soilLluvia)} % en lluvias) y otras (−{nf(p.otras)} %), climatización de {nf(p.clima)} kWh/día y reserva del {nf(p.reserva)} % de la batería. Gasóleo a {nf(p.precio, 3)} SLE/L ({eur(r.precioEur, 2)}/L), {nf(p.lkwh,2)} L/kWh y {nf(p.ef,2)} kg CO₂/kWh.</p>
+    </article>
+    <textarea id="sheet-text" readOnly value={text} className="sr-only" aria-hidden="true" tabIndex="-1" />
+    <div className="flex items-center gap-2 mt-3">
+      <button onClick={() => copyText(text, document.getElementById('sheet-text'), setMsg)} className="h-9 px-3 rounded-md bg-teal text-onteal font-semibold text-sm">Copiar como texto</button>
+      <span className="text-xs text-muted">{msg}</span>
+    </div>
+  </Modal>;
+}
+
+/* ---------- app ---------- */
+function App(){
+  const init = useMemo(() => loadState(), []);
+  const [items, setItems] = useState(() => {
+    const list = init && Array.isArray(init.items) ? init.items : DEFAULT_ITEMS;
+    return list.map(it => { const g = GUIDE && it.role === 'panel' && !it.dimL && GUIDE_ITEMS.find(x => x.id === it.id);
+      return g ? { ...it, dimL:g.dimL, dimW:g.dimW, kg:g.kg } : it; });
+  });
+  const [p, setP] = useState(mergeParams(init && init.params));
+  const [grupo, setGrupo] = useState(init && init.grupo || (GUIDE ? 'Guía docente' : ''));
+  const [saved, setSaved] = useState(true);
+  const [modal, setModal] = useState(null);
+  useEffect(() => { setSaved(saveState({ items, params:p, grupo })); }, [items, p, grupo]);
+  const r = useMemo(() => compute(items, p), [items, p]);
+  return (
+    <div className="max-w-[1600px] mx-auto flex flex-col gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-3">
+        <div>
+          <p className="eyebrow">{GUIDE ? 'Guía del profesorado · Reto EKI' : 'Ciclo FP Energías Renovables · Reto EKI'}</p>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold leading-tight">Configurador Ekibizi</h1>
+          <label className="flex items-center gap-2 text-xs text-muted my-1">{GUIDE ? 'Diseño cargado' : 'Grupo o alumnado'}<input id="grupo" value={grupo} onChange={e => setGrupo(e.target.value)} placeholder="Nombre del grupo" className="field h-8 px-2 text-sm text-ink w-56 max-w-full" /></label>
+          <p className="text-sm text-muted">Instalación fotovoltaica, formación y asistencia remota en RV · Hospital San Juan de Dios, Lunsar (Sierra Leona)</p>
+        </div>
+        <div className="flex gap-4 text-right">
+          <div><p className="text-[11px] text-muted">Total</p><p className="num font-display text-lg font-bold">{eur(r.total)}</p></div>
+          <div><p className="text-[11px] text-muted">Solar en {MONTHS_L[r.worst]}</p><p className="num font-display text-lg font-bold">{nf(r.months[r.worst].cov * 100)} %</p></div>
+          <div><p className="text-[11px] text-muted">Ahorro gasóleo</p><p className="num font-display text-lg font-bold">{eur(r.ahorro)}/año</p></div>
+        </div>
+      </header>
+      <main className="grid gap-5 lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)_minmax(290px,360px)]">
+        <div className="colh scrollcol lg:pr-2 min-w-0">
+          <Catalog items={items} setItems={setItems} sub={r.sub} saved={saved}
+            onExport={() => setModal('exp')} onImport={() => setModal('imp')}
+            onReset={() => { setItems(DEFAULT_ITEMS); setP(mergeParams(null)); setGrupo(GUIDE ? 'Guía docente' : ''); }} />
+        </div>
+        <div className="colh scrollcol min-w-0"><HospitalPanel r={r} p={p} setP={setP} /></div>
+        <div className="colh scrollcol lg:pr-1 min-w-0"><Budget r={r} p={p} setP={setP} onSheet={() => setModal('sheet')} /></div>
+      </main>
+      {modal === 'exp' && <ExportModal items={items} p={p} grupo={grupo} onClose={() => setModal(null)} />}
+      {modal === 'imp' && <ImportModal onClose={() => setModal(null)} onImport={(its, params, g) => { setItems(its); if (params) setP(mergeParams(params)); if (g) setGrupo(g); setModal(null); }} />}
+      {modal === 'sheet' && <SheetModal items={items} r={r} p={p} grupo={grupo} onClose={() => setModal(null)} />}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+
+</body></html>

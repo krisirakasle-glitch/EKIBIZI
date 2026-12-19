@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Asistencia remota · Ekibizi</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--mus:#E5A11C;--tq:#1B8FA8;--tql:#4CC3DA;--dk:#0F2A33;--sand:#FBF8F1;--red:#E5533B;--grn:#3FBF7F;--glass:rgba(10,26,32,.82);--line:rgba(255,255,255,.13);--mut:#B9CBD1;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#06141A;color:#fff;font-family:Inter,Arial,system-ui,sans-serif}
+button,input{font-family:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--tql);outline-offset:2px}
+[hidden]{display:none!important}
+.lbl{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.07em}
+.btn{height:50px;border-radius:12px;border:0;background:var(--mus);color:var(--dk);font-weight:800;font-size:16px;padding:0 22px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn2{height:46px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff;font-weight:700;font-size:14px;padding:0 16px}
+/* lobby */
+#lobby{min-height:100vh;position:relative;display:flex;align-items:center;padding:32px max(18px,env(safe-area-inset-left,0px))}
+#lobby>img{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+#lobby .shade{position:fixed;inset:0;background:linear-gradient(90deg,rgba(8,20,26,.95) 0%,rgba(8,20,26,.82) 50%,rgba(8,20,26,.35) 100%);z-index:0}
+#lobby .in{position:relative;z-index:1;width:100%;max-width:620px;display:flex;flex-direction:column;gap:18px;margin-left:clamp(0px,4vw,60px)}
+h1{margin:0;font-size:clamp(38px,6vw,58px);line-height:1;font-weight:800;letter-spacing:-.02em}
+.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.role{text-align:left;padding:16px;border-radius:14px;border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;display:flex;flex-direction:column;gap:6px}
+.role[aria-pressed=true]{border-color:var(--mus);background:rgba(229,161,28,.15)}
+.role b{font-size:19px}.role small{font-size:13px;color:#C9D8DD;line-height:1.4}
+.scs{display:flex;flex-direction:column;gap:8px}
+.scs{max-height:46vh;overflow:auto;padding-right:4px}
+.sc{text-align:left;padding:9px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;font-size:15px;font-weight:600}
+.sc[aria-pressed=true]{border-color:var(--tql);background:rgba(27,143,168,.2)}
+.code{font-size:54px;font-weight:800;letter-spacing:.18em;color:var(--mus);font-variant-numeric:tabular-nums}
+#codeIn{height:64px;width:220px;border-radius:14px;border:2px solid var(--line);background:rgba(255,255,255,.08);color:#fff;font-size:36px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;text-align:center}
+.status{font-size:14px;color:#C9D8DD;display:flex;align-items:center;gap:8px;line-height:1.4}
+.dot{width:10px;height:10px;border-radius:50%;background:#7F98A0;flex-shrink:0}
+.dot.ok{background:var(--grn)}.dot.wait{background:var(--mus);animation:bl 1.2s infinite}.dot.bad{background:var(--red)}
+@keyframes bl{50%{opacity:.3}}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:16px;backdrop-filter:blur(6px)}
+/* juego */
+#game{min-height:100vh;display:flex;flex-direction:column}
+#bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px max(14px,env(safe-area-inset-right,0px)) 10px max(14px,env(safe-area-inset-left,0px));background:#0B1F26;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+#bar .who{font-weight:800;font-size:16px}
+.pill{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:10px;background:rgba(255,255,255,.07);font-size:14px;font-weight:600}
+.meter{width:46px;height:8px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--grn);transition:width .08s}
+#mic{width:44px;height:40px;border-radius:10px;border:0;background:var(--tq);color:#fff;display:flex;align-items:center;justify-content:center}
+#mic[aria-pressed=true]{background:var(--red)}
+#timer{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;margin-left:auto}
+#main{flex:1;display:flex;gap:14px;padding:14px max(14px,env(safe-area-inset-right,0px)) 14px max(14px,env(safe-area-inset-left,0px));flex-wrap:wrap;align-items:flex-start}
+/* Lunsar */
+#lunL{flex:3 1 560px;min-width:0;display:flex;flex-direction:column;gap:12px}
+#lunR{flex:2 1 320px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.view{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}
+.view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hs{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;color:#fff;padding:0}
+.hs .r{width:clamp(40px,6vw,64px);height:clamp(40px,6vw,64px);border-radius:50%;border:3px solid var(--mus);box-shadow:0 0 0 5px rgba(229,161,28,.25);animation:pu 2s infinite}
+@keyframes pu{50%{box-shadow:0 0 0 10px rgba(229,161,28,.08)}}
+.hs .t{font-size:12px;font-weight:800;padding:4px 9px;border-radius:7px;background:var(--dk);white-space:nowrap}
+.hs[aria-pressed=true] .r{border-color:var(--tql);box-shadow:0 0 0 6px rgba(76,195,218,.35)}
+#see{position:absolute;left:12px;right:12px;bottom:12px;padding:12px 14px;border-radius:12px;background:rgba(10,26,32,.9);border:1px solid var(--line);font-size:16px;line-height:1.4;font-weight:600}
+.tray{display:flex;gap:8px;flex-wrap:wrap}
+.tray button{flex:1 1 120px;height:48px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:#fff;font-weight:700;font-size:14px}
+.tray button[aria-pressed=true]{background:var(--tq);border-color:transparent}
+#acts{display:flex;flex-direction:column;gap:8px}
+#acts button{text-align:left;min-height:46px;padding:10px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#fff;font-size:15px;font-weight:600}
+#acts button:hover{border-color:var(--tql)}
+.epi{display:flex;gap:6px;flex-wrap:wrap}
+.epi span{font-size:12px;font-weight:700;padding:5px 9px;border-radius:8px;background:rgba(255,255,255,.08);color:#9FB3BA}
+.epi span.on{background:rgba(63,191,127,.2);color:#8BE0B4}
+.hist{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto;font-size:13px;line-height:1.4}
+.hist div{padding:7px 10px;border-radius:9px;background:rgba(255,255,255,.05)}
+.hist .d{background:rgba(229,83,59,.2);color:#FFC9BE}
+.alert{position:fixed;left:50%;top:76px;transform:translateX(-50%);width:min(560px,calc(100% - 28px));z-index:20;background:#A0241A;border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.4);display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.4}
+.alert.note{background:#9C6B2A}
+/* Santurtzi */
+#sanL{flex:3 1 520px;min-width:0;background:var(--sand);color:var(--dk);border-radius:16px;padding:18px 22px}
+#sanL h2{margin:0 0 4px;font-size:22px}
+#sanL h3{font-size:16px;margin:18px 0 8px;color:var(--tq)}
+#sanL ol{margin:0;padding-left:22px;font-size:15px;line-height:1.55}
+#sanL li{margin-bottom:4px}
+#sanL table{border-collapse:collapse;width:100%;font-size:14px;background:#fff;border-radius:10px;overflow:hidden}
+#sanL th,#sanL td{padding:8px 10px;border-bottom:1px solid #E3E8EA;text-align:left;vertical-align:top}
+#sanL th{background:#E6F2F5}
+#sanL .warn{background:#FBD9D2;border-radius:10px;padding:10px 12px;font-size:14px;margin:12px 0 0}
+#sanL .tip{background:#F6E9CF;border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0 0}
+#sanR{flex:2 1 320px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.tel{display:flex;flex-direction:column;gap:6px}
+.tel div{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:8px 10px;border-radius:9px;background:rgba(255,255,255,.05)}
+.tel b.bad{color:#FF9B88}.tel b.ok{color:#8BE0B4}
+/* final */
+#endOv{position:fixed;inset:0;z-index:30;background:rgba(6,16,20,.7);display:flex;align-items:center;justify-content:center;padding:16px}
+#endCard{width:min(620px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--sand);color:var(--dk);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:14px;text-align:center}
+#endCard h2{margin:0;font-size:30px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stats div{background:#fff;border-radius:12px;padding:10px}.stats small{display:block;font-size:12px;color:#5C6B70}.stats b{font-size:22px}
+#see2{display:none}
+@media (max-width:900px){#bar{position:static}#see2{display:block;margin-bottom:10px;padding:10px 12px;border-radius:10px;background:rgba(27,143,168,.22);font-size:15px;font-weight:600;line-height:1.4}#see2:empty{display:none}}
+@media (max-width:600px){#see{display:none}.meter{width:30px}#timer{font-size:18px}.roles{grid-template-columns:1fr}.code{font-size:44px}#see{font-size:14px}.stats{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<!-- ======= SALA DE ESPERA ======= -->
+<section id="lobby">
+  <img src="img/tarde.jpg" alt="">
+  <div class="shade"></div>
+  <div class="in">
+    <div style="font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mus)">Ekibizi · modo cooperativo para 2</div>
+    <h1>Asistencia remota</h1>
+    <p style="margin:0;font-size:16px;line-height:1.55;color:#D5E2E6">Una persona está en <b>Lunsar</b>, delante de la avería, pero no tiene las fichas. La otra está en <b>Santurtzi</b>, con las fichas, pero no ve la avería. Solo podéis hablar.</p>
+
+    <div id="step1" style="display:flex;flex-direction:column;gap:14px">
+      <span class="lbl">¿Quién eres?</span>
+      <div class="roles">
+        <button class="role" data-role="lunsar" aria-pressed="false"><b>Lunsar</b><small>Técnico en el hospital. Ves la avería y puedes tocar, pero no tienes las fichas.</small></button>
+        <button class="role" data-role="santurtzi" aria-pressed="false"><b>Santurtzi</b><small>Alumnado en Euskadi. Tienes las fichas y los datos del sistema, pero no ves nada.</small></button>
+      </div>
+    </div>
+
+    <div id="stepL" class="card" hidden style="display:flex;flex-direction:column;gap:12px">
+      <span class="lbl">Elige la avería</span>
+      <div class="scs">
+        <div class="lbl" style="font-size:11px;margin-top:2px">Cubierta</div>
+        <button class="sc" data-sc="hot" aria-pressed="false">Ficha 08 · Punto caliente en un módulo</button>
+        <button class="sc" data-sc="linea" aria-pressed="false">Fichas 09 y 13 · Revisión de la línea de vida y la escalera</button>
+        <button class="sc" data-sc="spd3" aria-pressed="true">Fichas 10 y 11 · Protector de sobretensiones de la caja 3</button>
+        <button class="sc" data-sc="fus" aria-pressed="false">Ficha 10 · Fusible fundido en un string</button>
+        <button class="sc" data-sc="iso5" aria-pressed="false">Fichas 10 y 12 · Fallo de aislamiento del inversor 5</button>
+        <button class="sc" data-sc="tierra" aria-pressed="false">Ficha 11 · Medida de la tierra del pararrayos</button>
+        <button class="sc" data-sc="bandeja" aria-pressed="false">Ficha 12 · Bandeja de cables dañada</button>
+        <div class="lbl" style="font-size:11px;margin-top:6px">Sala técnica</div>
+        <button class="sc" data-sc="cgbt" aria-pressed="false">Ficha 02 · Salta un diferencial del cuadro general</button>
+        <button class="sc" data-sc="aire" aria-pressed="false">Ficha 05 · Refrigeración de la sala de baterías</button>
+        <button class="sc" data-sc="azar" aria-pressed="false">Avería sorpresa</button>
+      </div>
+      <button class="btn" id="mkRoom">Crear sala</button>
+      <div id="roomBox" hidden style="display:flex;flex-direction:column;gap:8px">
+        <span class="lbl">Código de la sala · díselo a Santurtzi</span>
+        <div class="code" id="codeOut">····</div>
+        <div class="status"><span class="dot wait" id="lDot"></span><span id="lStat">Preparando…</span></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="goL" disabled>Empezar la reparación</button><button class="btn2" id="soloL">Empezar sin conexión</button></div>
+      </div>
+    </div>
+
+    <div id="stepS" class="card" hidden style="display:flex;flex-direction:column;gap:12px">
+      <label class="lbl" for="codeIn">Escribe el código que te da Lunsar</label>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input id="codeIn" maxlength="4" autocomplete="off" spellcheck="false" inputmode="text"><button class="btn" id="join">Entrar</button></div>
+      <div class="status"><span class="dot" id="sDot"></span><span id="sStat">Lunsar crea la sala y te da un código de 4 letras.</span></div>
+      <button class="btn2" id="soloS" hidden>Seguir sin conexión (habláis en persona o por Meet)</button>
+    </div>
+    <p style="margin:0;font-size:13px;color:#9FB3BA">Al conectar, el navegador os pedirá usar el micrófono. Mejor con auriculares.</p>
+  </div>
+</section>
+
+<!-- ======= JUEGO ======= -->
+<section id="game" hidden>
+  <div id="bar">
+    <span class="who" id="whoT">Lunsar</span>
+    <span class="pill" id="codeP">Sala ····</span>
+    <span class="pill"><span class="dot" id="netDot"></span><span id="netT">sin conexión</span></span>
+    <span class="pill" title="Volumen">Tú <span class="meter"><i id="mMe"></i></span> Compañero <span class="meter"><i id="mPeer"></i></span></span>
+    <button id="mic" aria-pressed="false" aria-label="Silenciar el micrófono"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button class="btn2" id="sound" hidden style="height:40px">Activar sonido</button>
+    <span id="timer">00:00</span>
+  </div>
+  <div id="main"></div>
+</section>
+
+<div class="alert" id="alert" hidden role="alert"></div>
+<div id="endOv" hidden><div id="endCard" role="dialog" aria-modal="true"></div></div>
+<audio id="remoteAudio" autoplay playsinline></audio>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="scen.js"></script>
+<script src="scen2.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

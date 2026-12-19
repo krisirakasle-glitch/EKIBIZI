@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ekibizi en realidad aumentada</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap">
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+<style>
+:root{--tq:#1B8FA8;--tql:#4CC3DA;--mus:#E5A11C;--dk:#0F2A33;--sand:#FBF8F1;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--dk);color:#fff;font-family:Inter,Arial,system-ui,sans-serif}
+body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+header{padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header .brand{font-weight:800;font-size:18px;letter-spacing:-.01em}
+header .brand span{color:var(--tql)}
+header small{color:#B9CBD1;font-size:13px}
+model-viewer{flex:1;width:100%;min-height:60vh;background:radial-gradient(circle at 50% 40%,#1E4B5A 0%,#0F2A33 70%);--poster-color:transparent}
+#ar{position:absolute;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);height:56px;padding:0 24px;border-radius:16px;border:0;background:var(--mus);color:var(--dk);font:800 17px Inter,Arial,sans-serif;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}
+.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:#0B1F26;border-top:1px solid rgba(255,255,255,.12)}
+.bar button{height:44px;padding:0 16px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font:700 14px Inter,Arial,sans-serif;cursor:pointer}
+.bar button[aria-pressed=true]{background:var(--tq);border-color:transparent}
+#noar{display:none;position:absolute;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(440px,calc(100% - 32px));background:rgba(15,42,51,.92);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45;text-align:center}
+.wrap{position:relative;flex:1;display:flex}
+#prog{position:absolute;left:0;top:0;height:4px;background:var(--mus);width:0;transition:width .2s}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">eki<span>bizi</span> · Hospital San Juan de Dios</div>
+  <small>Maqueta en realidad aumentada · escala 1:200 · Lunsar, Sierra Leona</small>
+</header>
+<div class="wrap">
+<model-viewer id="mv" src="hospital.glb" ios-src="hospital.usdz" alt="Maqueta 3D del hospital San Juan de Dios de Mabesseneh con la instalación solar en la cubierta"
+  ar ar-modes="webxr scene-viewer quick-look" ar-scale="auto" ar-placement="floor"
+  camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="2000" rotation-per-second="12deg"
+  camera-orbit="35deg 62deg 95%" min-camera-orbit="auto 10deg auto" max-camera-orbit="auto 88deg auto"
+  shadow-intensity="1" shadow-softness="0.8" exposure="1.05" environment-image="neutral" interaction-prompt="auto">
+  <div id="prog" slot="progress-bar"></div>
+  <button id="ar" slot="ar-button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg>Ver en tu espacio</button>
+  <div id="noar">Tu dispositivo no permite colocarlo con la cámara, pero puedes girarlo con un dedo y acercarte con dos.</div>
+</model-viewer>
+</div>
+<div class="bar">
+  <button id="bRot" aria-pressed="true">Girar solo</button>
+  <button id="bDay" aria-pressed="false">Atardecer</button>
+  <button id="bReset">Centrar</button>
+</div>
+<script>
+const mv = document.getElementById('mv');
+mv.addEventListener('progress', e => { const p = document.getElementById('prog'); p.style.width = (e.detail.totalProgress * 100) + '%'; if (e.detail.totalProgress >= 1) setTimeout(() => p.style.opacity = 0, 400); });
+mv.addEventListener('load', () => {
+  if (!mv.canActivateAR) { document.getElementById('noar').style.display = 'block'; setTimeout(() => document.getElementById('noar').style.display = 'none', 6000); }
+});
+const tog = (id, fn) => { const b = document.getElementById(id); b.onclick = () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); fn(on); }; };
+tog('bRot', on => on ? mv.setAttribute('auto-rotate', '') : mv.removeAttribute('auto-rotate'));
+tog('bDay', on => { mv.exposure = on ? 0.75 : 1.05; mv.style.background = on ? 'radial-gradient(circle at 50% 35%,#E5895A 0%,#30406E 75%)' : ''; mv.environmentImage = 'neutral'; mv.toneMapping = on ? 'aces' : 'neutral'; });
+document.getElementById('bReset').onclick = () => { mv.cameraOrbit = '35deg 62deg 95%'; mv.cameraTarget = 'auto auto auto'; mv.fieldOfView = 'auto'; };
+</script>
+</body>
+</html>

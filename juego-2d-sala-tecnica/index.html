@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ekibizi: turno en la sala técnica</title>
+<meta name="claude:search" content="Videojuego 2D de lado para practicar el mantenimiento seguro de la sala técnica de una instalación fotovoltaica con baterías en un hospital. Ocho misiones: acceso con EPI y aviso a Euskadi, alarmas del controlador, climatización, baterías LiFePO4 y BMS, inversores fotovoltaicos, inversores-cargadores y fases, cambio de fusible en las barras de continua con las reglas de oro, y prueba de diferenciales y registro. Puntuación, preguntas y ranking.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* Una sola apariencia: escena de amanecer en Lunsar con paneles de obra claros encima */
+:root{color-scheme:light;--panel:#fffdf7;--ink:#14302b;--muted:#4f625c;--line:#dcd5c3;--teal:#1f6e63;--onteal:#f6f3ea;--amber:#e39b2f;--warn:#a35f00;--okbg:#dcefe8;--bad:#9b2c1f;--badbg:#f8ddd8}
+*{box-sizing:border-box;min-width:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html,body{height:100%;margin:0}
+body{background:#1a1f1d;color:var(--ink);font:15px/1.45 Inter,Arial,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--panel);z-index:10}
+h1,h2,h3{font-family:"Space Grotesk",Arial,sans-serif;margin:0;text-wrap:balance}
+button{font:600 14px Inter,Arial,sans-serif;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+#game{position:fixed;inset:0;display:block;width:100%;height:100%}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.28)}
+#hud{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));display:flex;gap:10px;align-items:flex-start;pointer-events:none;z-index:4}
+#mis{width:min(320px,48vw);padding:12px 14px;pointer-events:auto}
+#mis .eb{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--warn)}
+#mis h2{font-size:18px;margin:2px 0 6px}
+#mis ol{margin:0;padding-left:18px;font-size:14px}
+#mis li{color:var(--muted);margin:2px 0}
+#mis li.cur{color:var(--ink);font-weight:600}
+#mis li.done{color:var(--teal)}
+#mis li.done::after{content:" — hecho";font-weight:400;font-size:12px}
+#stats{margin-left:auto;padding:8px 12px;display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);pointer-events:auto;align-items:center}
+#stats b{color:var(--ink);font-variant-numeric:tabular-nums;font-size:15px}
+.pill{border-radius:999px;padding:2px 10px;font-weight:600;font-size:12px}
+.on{background:var(--okbg);color:var(--teal)}.off{background:var(--badbg);color:var(--bad)}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);max-width:min(460px,calc(100% - 24px));padding:10px 14px;z-index:6;font-size:14px;display:none}
+#toast.ok{border-left:6px solid var(--teal)}#toast.bad{border-left:6px solid var(--bad);background:var(--badbg)}#toast.info{border-left:6px solid var(--amber)}
+#toast b{display:block;font-size:13px}
+#pad{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;padding:10px max(12px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));pointer-events:none;z-index:4}
+#pad .grp{display:flex;gap:8px;pointer-events:auto;flex-wrap:wrap;align-items:flex-end}
+#pad button{min-width:56px;min-height:52px;border:0;border-radius:14px;background:rgba(255,253,247,.92);color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.35);font-size:15px;padding:0 14px}
+#pad button.act{background:var(--amber)}
+#pad button.hk{background:var(--teal);color:var(--onteal)}
+#pad .keys{color:#f6f3ea;font-size:12px;text-shadow:0 1px 2px #000;align-self:center;margin-right:6px;max-width:220px}
+.modal{position:fixed;inset:0;background:rgba(10,20,18,.6);display:grid;place-items:center;z-index:8;padding:16px}
+.modal[hidden]{display:none!important}
+.modal .box{width:min(560px,100%);max-height:calc(100% - 20px);overflow:auto;padding:22px}
+.modal h2{font-size:22px;margin-bottom:8px}
+.modal p{margin:0 0 10px}
+.opts{display:grid;gap:8px;margin-top:12px}
+.opts button{text-align:left;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:12px 14px;font-weight:500;line-height:1.35}
+.fb{margin-top:12px;padding:10px 12px;border-radius:8px;font-size:14px}.fb.ok{background:var(--okbg)}.fb.bad{background:var(--badbg)}
+.primary{border:0;background:var(--teal);color:var(--onteal);border-radius:10px;padding:0 18px;min-height:44px;margin-top:12px}
+.ghost{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:0 16px;min-height:44px;margin-top:12px}
+label{font-weight:600;font-size:14px}
+input[type=text]{width:100%;font:16px Inter,Arial,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-top:4px}
+.legend{display:grid;gap:5px;font-size:14px;margin:10px 0;padding:10px 12px;background:#f1ede0;border-radius:8px}
+kbd{font:600 12px Inter,Arial,sans-serif;background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px}
+.big{font:700 46px/1 "Space Grotesk",Arial,sans-serif;color:var(--teal)}
+table.sum{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+table.sum td,table.sum th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
+pre#sumtxt{white-space:pre-wrap;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;background:#f1ede0;padding:10px;border-radius:8px;max-height:150px;overflow:auto;user-select:text;-webkit-user-select:text}
+@media (max-width:640px){#stats{font-size:12px;gap:8px}#mis{width:56vw}#mis ol{font-size:13px}#pad .keys{display:none}}
+</style>
+</head><body>
+<canvas id="game" aria-label="Escena del juego: pasillo y sala técnica con cuadro eléctrico, controlador, aire acondicionado, inversores, barras de continua y armarios de baterías"></canvas>
+<div id="hud">
+  <div id="mis" class="panel" aria-live="polite"></div>
+  <div id="stats" class="panel">
+    <span>Sala <b id="temp">31,0 °C</b></span>
+    <span>Puntos <b id="score">100</b></span>
+    <span>Tiempo <b id="time">0:00</b></span>
+    <span id="epi" class="pill off">sin EPI</span>
+  </div>
+</div>
+<div id="toast" class="panel" role="status"></div>
+<div id="pad">
+  <div class="grp">
+    <button id="bL" aria-label="Izquierda">◀</button><button id="bR" aria-label="Derecha">▶</button>
+  </div>
+  <div class="grp">
+    <span class="keys">Teclado: flechas para moverte, <kbd>E</kbd> usar (mantener para limpiar)</span>
+    <button id="bE" class="act">Usar</button>
+  </div>
+</div>
+
+<div class="modal" id="startM">
+  <div class="box panel">
+    <h2>Turno en la sala técnica</h2>
+    <p>Hospital San Juan de Dios, Lunsar. El controlador ha enviado varias alarmas esta mañana y la sala de baterías está a <b>31 °C y subiendo</b>. Tu turno tiene <b>8 misiones</b>: entrar con seguridad, revisar alarmas, climatización, baterías e inversores, cambiar un fusible de continua siguiendo las reglas de oro y dejar el registro enviado a Euskadi.</p>
+    <div class="legend">
+      <span><kbd>◀</kbd> <kbd>▶</kbd> caminar</span>
+      <span><kbd>E</kbd> usar o coger lo que tienes delante (para limpiar, mantenlo pulsado)</span>
+      <span>Si la sala llega a 35 °C, el BMS limita las baterías: date prisa con la climatización.</span>
+      <span>En pantallas táctiles tienes los mismos botones abajo.</span>
+    </div>
+    <p style="font-size:14px">Fallo de seguridad: −10 puntos. Respuesta incorrecta: −5 puntos.</p>
+    <label for="who">Nombre o grupo</label>
+    <input type="text" id="who" placeholder="Por ejemplo: Ane" autocomplete="off">
+    <button class="primary" id="startBtn">Empezar el turno</button>
+    <div id="rank0"></div>
+  </div>
+</div>
+<div class="modal" id="qM" hidden><div class="box panel" id="qBox"></div></div>
+<div class="modal" id="endM" hidden><div class="box panel" id="endBox"></div></div>
+
+<script>
+{
+"use strict";
+const $=id=>document.getElementById(id);
+const cv=$('game'),ctx=cv.getContext('2d');
+// ---------- Mundo ----------
+const H=640,FLOOR=560,CEIL=150,WORLD=2500,DOOR=330;
+const X={taq:120,tab:215,puerta:DOOR,ext:395,cuadro:500,ctl:690,ac:880,inv:[1060,1170,1280],ivb:[1450,1545,1640],barras:1800,inter:1920,bat:[2020,2130,2240,2350]};
+// ---------- Estado ----------
+const S={who:'',run:false,t0:0,score:100,errors:[],wrong:[],
+  x:60,face:1,walk:0,mi:0,si:0,temp:31,acDone:false,acClean:0,hotFail:false,
+  aviso:false,joyas:false,epi:{guantes:false,gafas:false,botas:false},doorFail:false,
+  bms:new Set(),tapa:false,grill:[0,.0,0],codigo:false,ivbSeen:new Set(),
+  cut:false,lock:false,verif:false,prot:false,fuse:false,closed:false,
+  diff:false,cuadroCerrado:false,blockT:0,touchFail:false,watchFail:false};
+const MIS=[
+ {t:'Antes de entrar',s:['Lee el aviso de la puerta','Avisa al técnico de Euskadi desde la tablet','Quítate el reloj y el anillo en la taquilla','Ponte guantes aislantes, gafas y calzado de seguridad','Localiza el extintor de la sala']},
+ {t:'Controlador y alarmas',s:['Lee las alarmas en el controlador','Responde: ¿por dónde empiezas?']},
+ {t:'Climatización',s:['Limpia el filtro del aire acondicionado (mantén E)','Comprueba que la sala baja de 30 °C']},
+ {t:'Baterías LiFePO₄',s:['Revisa el BMS de los 4 armarios','Coloca la tapa del borne que falta']},
+ {t:'Inversores fotovoltaicos',s:['Limpia las rejillas de los 3 inversores (mantén E)','Lee el código del inversor 2']},
+ {t:'Inversores-cargadores',s:['Revisa los 3 inversores-cargadores','Responde: ¿qué haces con las fases?']},
+ {t:'Fusible de las barras de continua',s:['Corte: abre el interruptor de baterías','Bloqueo: pon el candado y la etiqueta','Verifica la ausencia de tensión en las barras','Protege el lado de la batería con la pantalla aislante','Cambia el fusible fundido','Retira el candado y cierra el interruptor']},
+ {t:'Cuadro general y registro',s:['Prueba los diferenciales con el botón de test','Cierra el cuadro y revisa la señal de riesgo','Anota y envía el registro desde el controlador']}
+];
+const isStep=(m,s)=>S.mi===m&&S.si===s;
+// ---------- Preguntas ----------
+const Q={
+ acceso:{t:'Aviso de la puerta',p:'«Sala técnica: riesgo eléctrico y baterías.» ¿Quién puede entrar?',o:[['Solo personal autorizado y formado, con el EPI y avisando antes.',1],['Cualquier trabajador del hospital que necesite algo de la sala.',0],['Cualquiera, si la puerta está abierta.',0]],ok:'Solo personal autorizado: dentro hay tensión continua de baterías que no se puede cortar del todo.',bad:'La sala es de acceso restringido: solo personal autorizado, con EPI y avisando.'},
+ litio:{t:'Si arde una batería',p:'Ves humo saliendo de un armario de baterías de litio. ¿Qué haces?',o:[['Lo apago con agua del grifo.',0],['Salgo, cierro la puerta, doy la alarma y llamo a bomberos. El CO₂ solo sirve para un conato en un equipo eléctrico.',1],['Abro el armario para ver qué pasa.',0]],ok:'Un incendio de litio puede reavivarse y desprende gases tóxicos: lo primero es salir y avisar.',bad:'Con baterías de litio no se arriesga: se sale, se cierra, se da la alarma y se llama a bomberos.'},
+ prioridad:{t:'Tres alarmas',p:'Temperatura de sala 31 °C y subiendo · Inversor FV 2: aviso de temperatura · Fusible fundido en la salida 3 de las barras.',o:[['Reinicio todo el sistema para borrar las alarmas.',0],['Empiezo por la temperatura: afecta a baterías e inversores y va a peor.',1],['Si el hospital tiene luz, no hago nada.',0]],ok:'Primero lo que empeora con el tiempo y afecta a todo: la temperatura.',bad:'Reiniciar borra la información y no arregla nada. Se empieza por lo que empeora: la temperatura.'},
+ calor:{t:'¿Por qué menos de 30 °C?',p:'El aire acondicionado vuelve a enfriar la sala.',o:[['Porque si no, el aire acondicionado consume más.',0],['Por comodidad del técnico.',0],['Porque con calor las baterías de litio envejecen mucho más rápido y el BMS limita su potencia.',1]],ok:'El calor acorta la vida de las baterías y puede dejar sin reserva a los servicios vitales.',bad:'La temperatura importa por las baterías: con calor envejecen antes y el BMS limita la potencia.'},
+ herramienta:{t:'Tapa del borne',p:'Falta la tapa de un borne de batería. ¿Con qué la colocas?',o:[['Con llave aislada de 1000 V, guantes aislantes y sin reloj ni anillos.',1],['Con una llave normal, con cuidado de no tocar el otro borne.',0],['Con la mano, que es solo una tapa.',0]],ok:'La batería siempre tiene tensión: herramienta aislada y nada metálico en las manos.',bad:'Una llave normal puede cortocircuitar los bornes: miles de amperios en un instante.'},
+ tension:{t:'Código del inversor 2',p:'Pantalla: «Temperatura alta – potencia reducida». Para revisarlo apagas el inversor. ¿Siguen en tensión los cables que llegan de los módulos?',o:[['No: al apagar el inversor ya no hay tensión.',0],['Solo si llueve.',0],['Sí: mientras haya luz, los módulos generan tensión.',1]],ok:'El inversor apagado no quita la tensión de los módulos: hay que abrir el seccionador y tratarlos como en tensión.',bad:'Los módulos generan tensión siempre que hay luz, aunque el inversor esté apagado.'},
+ fases:{t:'Desequilibrio de fases',p:'Corrientes: L1 52 A · L2 18 A · L3 20 A.',o:[['Lo anoto y aviso a Euskadi para repartir cargas entre fases. No muevo circuitos sin permiso.',1],['Desconecto L1 para que se equilibre.',0],['Es normal: no hace falta anotarlo.',0]],ok:'Un desequilibrio grande sobrecarga un inversor-cargador. Se planifica el reparto con Euskadi.',bad:'Desconectar una fase deja sin luz parte del hospital. Se anota y se planifica con Euskadi.'},
+ calibre:{t:'Fusible de repuesto',p:'El fusible fundido es de 125 A para continua. En la caja hay uno de 125 A, otro de 200 A y un trozo de cable.',o:[['El de 200 A, para que no se vuelva a fundir.',0],['El de 125 A para continua, el mismo calibre.',1],['Hago un puente con el cable hasta que llegue el repuesto.',0]],ok:'Mismo calibre y para continua. Si se vuelve a fundir, hay que buscar la causa.',bad:'Un fusible mayor o un puente dejan el cable sin protección: riesgo de incendio.'},
+ diferencial:{t:'Botón de test',p:'Pulsas el botón de test de un diferencial del cuadro general.',o:[['Debe saltar. Si no salta, el diferencial no protege y hay que cambiarlo.',1],['No debe pasar nada.',0],['Solo se prueba cuando hay una avería.',0]],ok:'La prueba mensual comprueba que protege a las personas.',bad:'Al pulsar test el diferencial debe saltar. Se prueba cada mes.'}
+};
+let qOpen=false;
+function ask(key,cb){const q=Q[key];qOpen=true;keys.clear();
+  const box=$('qBox');const opts=q.o.map((o,i)=>({o,i})).sort(()=>Math.random()-.5);
+  box.innerHTML=`<h2>${q.t}</h2><p>${q.p}</p><div class="opts">${opts.map(x=>`<button data-i="${x.i}">${x.o[0]}</button>`).join('')}</div><div id="qfb"></div>`;
+  $('qM').hidden=false;box.querySelector('.opts button').focus();
+  box.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,right=q.o[i][1]===1;
+    box.querySelectorAll('.opts button').forEach(x=>x.disabled=true);
+    if(!right){S.wrong.push(q.t);S.score=Math.max(0,S.score-5);beep(180,.25)}else beep(660,.12);
+    $('qfb').innerHTML=`<div class="fb ${right?'ok':'bad'}"><b>${right?'Correcto.':'Incorrecto (−5).'}</b> ${right?q.ok:q.bad}</div><button class="primary" id="qok">Seguir</button>`;
+    $('qok').focus();$('qok').onclick=()=>{$('qM').hidden=true;qOpen=false;cb&&cb(right);hud()}})}
+// ---------- Mensajes ----------
+let tt=0;
+function toast(m,k='info',title){const t=$('toast');t.className='panel '+k;t.innerHTML=(title?`<b>${title}</b>`:'')+m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',k==='bad'?5200:3600)}
+function fail(m){S.errors.push(m);S.score=Math.max(0,S.score-10);toast(m,'bad','Fallo de seguridad (−10)');beep(140,.35);shake=.4;hud()}
+function next(){S.si++;if(S.si>=MIS[S.mi].s.length){S.mi++;S.si=0;if(S.mi<MIS.length){toast(`Misión ${S.mi+1}: ${MIS[S.mi].t}`,'ok','Misión completada');beep(880,.15)}}
+  if(S.mi>=MIS.length)finish();hud()}
+const epiOK=()=>S.epi.guantes&&S.epi.gafas&&S.epi.botas;
+function hud(){const m=MIS[S.mi];
+  $('mis').innerHTML=m?`<div class="eb">Misión ${S.mi+1} de ${MIS.length}</div><h2>${m.t}</h2><ol>${m.s.map((s,i)=>{let d=s;
+    if(S.mi===3&&i===0)d+=` (${S.bms.size}/4)`;if(S.mi===4&&i===0)d=`Limpia las rejillas de los 3 inversores (${S.grill.filter(g=>g>=1).length}/3)`;if(S.mi===5&&i===0)d+=` (${S.ivbSeen.size}/3)`;
+    return `<li class="${i<S.si?'done':i===S.si?'cur':''}">${d}</li>`}).join('')}</ol>`:'<div class="eb">Turno terminado</div><h2>Buen trabajo</h2>';
+  $('score').textContent=S.score;const e=$('epi');const n=Object.values(S.epi).filter(Boolean).length;e.textContent=epiOK()?'EPI completo':n?`EPI ${n}/3`:'sin EPI';e.className='pill '+(epiOK()?'on':'off')}
+// ---------- Sonido ----------
+let ac=null;function beep(f,d){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='triangle';g.gain.value=.06;o.connect(g);g.connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.stop(ac.currentTime+d)}catch(e){}}
+// ---------- Acciones ----------
+const near=(x,r=40)=>Math.abs(S.x-x)<r;
+function inside(){return S.x>DOOR+10}
+function use(){if(!S.run||qOpen)return;
+  // pasillo
+  if(near(X.puerta,46)&&!inside()||near(X.puerta,30)){if(isStep(0,0)){S.aviso=true;ask('acceso',()=>next());return}if(!inside()){toast('Aviso: solo personal autorizado. Riesgo eléctrico y baterías.','info');return}}
+  if(near(X.tab,34)){if(isStep(0,1)){beep(700,.1);toast('Euskadi responde: «Recibido. Te seguimos desde el controlador. Llámanos antes de tocar las barras».','ok','Aviso enviado');next();return}toast('Tablet de comunicación con Euskadi.','info');return}
+  if(near(X.taq,60)){
+    if(S.mi===0&&S.si<2){toast(S.aviso?'Primero avisa a Euskadi desde la tablet.':'Primero lee el aviso de la puerta.','info');return}
+    if(!S.joyas){S.joyas=true;beep(520,.1);toast('Reloj y anillo en la bandeja: nada metálico cerca de las baterías.','ok');if(isStep(0,2))next();return}
+    const k=['guantes','gafas','botas'].find(k=>!S.epi[k]);
+    if(k){S.epi[k]=true;beep(520,.1);toast({guantes:'Guantes aislantes puestos (clase 0, revisados sin poros).',gafas:'Gafas de protección puestas.',botas:'Calzado de seguridad aislante puesto.'}[k],'ok');if(epiOK()&&isStep(0,3))next();else hud();return}
+    toast('Ya llevas todo el EPI.','info');return}
+  if(near(X.ext,36)){if(isStep(0,4)){ask('litio',()=>next());return}toast('Extintor de CO₂ y extintor específico para baterías de litio.','info');return}
+  if(!inside())return;
+  if(near(X.cuadro,50)){
+    if(isStep(7,0)){ask('diferencial',()=>{S.diff=true;next()});return}
+    if(isStep(7,1)){S.cuadroCerrado=true;beep(600,.1);toast('Cuadro cerrado con llave. Señal de riesgo eléctrico visible.','ok');next();return}
+    toast(S.mi<7?'Cuadro general de baja tensión. Lo revisarás al final.':'Cuadro general revisado.','info');return}
+  if(near(X.ctl,50)){
+    if(isStep(1,0)){beep(600,.1);toast('1) Temperatura de sala 31 °C y subiendo. 2) Inversor FV 2: temperatura alta. 3) Fusible fundido en la salida 3 de las barras de continua.','info','Alarmas del controlador');setTimeout(()=>{if(isStep(1,0)){next();ask('prioridad',()=>next())}},1400);return}
+    if(isStep(7,2)){beep(700,.12);toast('Registro enviado a Euskadi: filtro limpio, tapa de borne, rejillas, desequilibrio de fases, fusible cambiado y diferenciales probados.','ok');next();return}
+    toast('Controlador: estado de baterías, inversores y alarmas.','info');return}
+  if(near(X.ac,60)){if(S.acDone){toast('Filtro limpio: el aire acondicionado enfría bien.','info');return}if(S.mi<2){toast('Aire acondicionado de la sala: el filtro tiene mucho polvo. Lo limpiarás en la misión 3.','info');return}if(isStep(2,0))toast('Mantén E para limpiar el filtro.','info');return}
+  for(let i=0;i<3;i++)if(near(X.inv[i],40)){
+    if(isStep(4,1)&&i===1){ask('tension',()=>{S.codigo=true;next()});return}
+    if(isStep(4,0)){if(S.grill[i]<1)toast('Mantén E para limpiar la rejilla.','info');else toast('Rejilla limpia.','info');return}
+    toast(`Inversor fotovoltaico ${i+1}.`,'info');return}
+  for(let i=0;i<3;i++)if(near(X.ivb[i],40)){
+    if(isStep(5,0)){if(!S.ivbSeen.has(i)){S.ivbSeen.add(i);beep(600,.08);toast(['Luces en verde. Corriente en L1: 52 A.','Luces en verde. Corriente en L2: 18 A.','Luces en verde. Corriente en L3: 20 A.'][i],'ok',`Inversor-cargador ${i+1}`);if(S.ivbSeen.size>=3){S.si=1;hud();ask('fases',()=>next())}else hud()}else toast('Ya revisado.','info');return}
+    toast(`Inversor-cargador ${i+1}: forma la red del hospital desde las baterías.`,'info');return}
+  if(near(X.inter,36)){
+    if(isStep(6,0)){S.cut=true;beep(500,.12);toast('Interruptor de baterías abierto: las barras quedan separadas de la batería.','ok','1. Corte');next();return}
+    if(isStep(6,1)){S.lock=true;beep(500,.12);toast('Candado puesto y etiqueta «No conectar: trabajos en curso».','ok','2. Bloqueo y señalización');next();return}
+    if(isStep(6,5)){S.lock=false;S.cut=false;S.closed=true;beep(700,.12);toast('Candado retirado e interruptor cerrado. Las barras vuelven a funcionar.','ok','Servicio restablecido');next();return}
+    if(S.mi<6){toast('Interruptor de baterías. Solo se maniobra para trabajar en las barras.','info');return}
+    toast('Interruptor de baterías.','info');return}
+  if(near(X.barras,50)){
+    if(S.mi===6&&S.si<2){if(!S.touchFail){S.touchFail=true;fail('Has ido a trabajar en las barras sin cortar y bloquear. ¡Están en tensión!')}else toast('Antes: corte y bloqueo.','info');return}
+    if(isStep(6,2)){S.verif=true;beep(600,.12);toast('Detector de tensión: 0 V en las barras. Lo compruebas antes y después en una fuente conocida.','ok','3. Verificación');next();return}
+    if(isStep(6,3)){S.prot=true;beep(600,.12);toast('Pantalla aislante colocada sobre los bornes del lado de la batería, que siguen en tensión.','ok','4. Protección');next();return}
+    if(isStep(6,4)){ask('calibre',()=>{S.fuse=true;next()});return}
+    toast(S.mi<6?'Barras de continua: hay un fusible fundido en la salida 3. Lo cambiarás en la misión 7.':'Barras de continua.','info');return}
+  for(let i=0;i<4;i++)if(near(X.bat[i],46)){
+    if(isStep(3,0)){if(!S.bms.has(i)){S.bms.add(i);beep(600,.08);toast(i===2?'BMS: 78 %, sin alarmas. Pero falta la tapa de un borne.':`BMS: ${[81,80,78,79][i]} %, sin alarmas.`,i===2?'info':'ok',`Armario ${i+1}`);if(S.bms.size>=4)next();else hud()}else toast('Ya revisado.','info');return}
+    if(isStep(3,1)){if(i!==2){toast('A este armario no le falta nada. Busca el borne sin tapa.','info');return}ask('herramienta',()=>{S.tapa=true;next()});return}
+    toast(`Armario de baterías ${i+1}.`,'info');return}
+}
+// ---------- Entrada ----------
+const keys=new Set();
+addEventListener('keydown',e=>{if(!$('startM').hidden||!$('endM').hidden)return;if(qOpen)return;
+  const k=e.key;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(k))e.preventDefault();
+  if(k==='e'||k==='E'){if(!e.repeat)use();keys.add('E')}else keys.add(k)});
+addEventListener('keyup',e=>{const k=e.key;keys.delete(k==='e'?'E':k)});
+function hold(btn,key){const on=e=>{e.preventDefault();keys.add(key);if(key==='E')use()},off=e=>{e.preventDefault();keys.delete(key)};
+  btn.addEventListener('pointerdown',on);btn.addEventListener('pointerup',off);btn.addEventListener('pointerleave',off);btn.addEventListener('pointercancel',off)}
+hold($('bL'),'ArrowLeft');hold($('bR'),'ArrowRight');hold($('bE'),'E');
+// ---------- Reglas ----------
+let shake=0;
+function step(dt){
+  if(!S.run||qOpen)return;
+  const s=Math.floor((Date.now()-S.t0)/1000);$('time').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  // temperatura
+  if(!S.acDone)S.temp=Math.min(36,S.temp+dt*.018);else if(S.temp>27.5)S.temp=Math.max(27.5,S.temp-dt*.4);
+  $('temp').textContent=S.temp.toFixed(1).replace('.',',')+' °C';$('temp').style.color=S.temp>=33?'#9b2c1f':'';
+  if(!S.hotFail&&S.temp>=35){S.hotFail=true;fail('La sala ha llegado a 35 °C: el BMS limita la potencia de las baterías. La climatización era lo primero.')}
+  if(isStep(2,1)&&S.temp<30){toast('La sala baja de 30 °C.','ok');next();ask('calor',()=>{})}
+  if(S.blockT>0)S.blockT-=dt;
+  const L=keys.has('ArrowLeft'),R=keys.has('ArrowRight');
+  let vx=(R?1:0)-(L?1:0);if(vx)S.face=vx;
+  let nx=Math.max(30,Math.min(WORLD-60,S.x+vx*210*dt));
+  // puerta
+  if(S.x<=DOOR&&nx>DOOR){
+    if(!S.aviso){nx=DOOR-14;if(S.blockT<=0){toast('Antes de entrar, lee el aviso de la puerta (E).','info');S.blockT=2}}
+    else if(!epiOK()||!S.joyas){nx=DOOR-14;if(S.blockT<=0){if(!S.doorFail){S.doorFail=true;fail(!epiOK()?'Has intentado entrar en la sala sin el EPI completo: guantes aislantes, gafas y calzado.':'Has intentado entrar con reloj y anillo: nada metálico cerca de las baterías.')}else toast('Sin el EPI completo y sin quitarte el reloj no se entra.','info');S.blockT=2.5}}
+    else if(S.mi===0&&S.si<3){nx=DOOR-14;if(S.blockT<=0){toast('Antes avisa a Euskadi desde la tablet.','info');S.blockT=2}}}
+  if(vx)S.walk+=dt*10;S.x=nx;
+  // acciones mantenidas
+  if(keys.has('E')){
+    if(isStep(2,0)&&near(X.ac,60)){S.acClean=Math.min(1,S.acClean+dt/2.2);if(S.acClean>=1){S.acDone=true;beep(760,.1);toast('Filtro limpio. El aire acondicionado vuelve a enfriar.','ok');next()}}
+    if(isStep(4,0))for(let i=0;i<3;i++)if(near(X.inv[i],40)&&S.grill[i]<1){S.grill[i]=Math.min(1,S.grill[i]+dt/1.4);if(S.grill[i]>=1){beep(760,.08);const n=S.grill.filter(g=>g>=1).length;if(n>=3){toast('Rejillas limpias: los inversores ventilan bien.','ok');next()}else{toast(`Rejilla limpia (${n}/3).`,'ok');hud()}}}
+  }
+  if(shake>0)shake-=dt;
+}
+// ---------- Dibujo ----------
+let scale=1,viewW=1000;
+function resize(){const dpr=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;scale=cv.height/H;viewW=cv.width/scale}
+addEventListener('resize',resize);resize();
+function rr(x,y,w,h,r,f){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h);ctx.fillStyle=f;ctx.fill()}
+function txt(t,x,y,f,c,al){ctx.font=f;ctx.fillStyle=c;ctx.textAlign=al||'left';ctx.fillText(t,x,y);ctx.textAlign='left'}
+function room(cam){
+  // pasillo exterior
+  ctx.fillStyle='#d9d3c3';ctx.fillRect(0,0,DOOR+20,H);ctx.fillStyle='#c6bfab';ctx.fillRect(0,FLOOR-40,DOOR+20,40);
+  // sala
+  const g=ctx.createLinearGradient(0,CEIL,0,FLOOR);g.addColorStop(0,'#e6e8e4');g.addColorStop(1,'#cfd3cf');ctx.fillStyle=g;ctx.fillRect(DOOR+20,CEIL,WORLD,FLOOR-CEIL);
+  ctx.fillStyle='#3a4448';ctx.fillRect(0,0,WORLD,CEIL);ctx.fillStyle='#4a565b';for(let x=0;x<WORLD;x+=180)ctx.fillRect(x+40,CEIL-26,100,10);
+  ctx.fillStyle='rgba(255,250,220,.9)';for(let x=DOOR+120;x<WORLD;x+=360)ctx.fillRect(x,CEIL,140,8);
+  // bandeja de cables por el techo
+  ctx.fillStyle='#8a9296';ctx.fillRect(DOOR+20,CEIL+30,WORLD,12);ctx.fillStyle='#6c7478';for(let x=DOOR+40;x<WORLD;x+=60)ctx.fillRect(x,CEIL+42,4,8);
+  // suelo
+  ctx.fillStyle='#9aa09a';ctx.fillRect(0,FLOOR,WORLD,H-FLOOR);ctx.strokeStyle='#868c86';ctx.lineWidth=1;for(let x=0;x<WORLD;x+=60){ctx.beginPath();ctx.moveTo(x,FLOOR);ctx.lineTo(x-30,H);ctx.stroke()}
+  ctx.fillStyle='#e0b400';ctx.fillRect(DOOR+20,FLOOR,WORLD,5);
+  // pared de separación y puerta
+  ctx.fillStyle='#b9b3a1';ctx.fillRect(DOOR-8,CEIL-10,28,FLOOR-CEIL+10);
+  rr(DOOR-60,FLOOR-250,52,250,3,S.x>DOOR-20&&S.x<DOOR+40?'#7f8a8f':'#6b767b');ctx.fillStyle='#c9ced1';ctx.fillRect(DOOR-18,FLOOR-130,6,24);
+  rr(DOOR-56,FLOOR-236,44,58,3,'#ffd23f');ctx.fillStyle='#14302b';ctx.beginPath();ctx.moveTo(DOOR-34,FLOOR-230);ctx.lineTo(DOOR-16,FLOOR-196);ctx.lineTo(DOOR-52,FLOOR-196);ctx.closePath();ctx.fill();
+  txt('⚡',DOOR-41,FLOOR-201,'700 16px Arial','#ffd23f');txt('SOLO',DOOR-34,FLOOR-186,'700 7px Inter, Arial','#14302b','center');txt('AUTORIZADOS',DOOR-34,FLOOR-180,'700 6px Inter, Arial','#14302b','center');
+  txt('SALA TÉCNICA',DOOR-140,FLOOR-262,'700 13px Inter, Arial','#14302b');
+  // taquilla y tablet
+  rr(X.taq-60,FLOOR-200,120,200,4,'#8d979e');ctx.fillStyle='#7d878e';ctx.fillRect(X.taq-1,FLOOR-200,2,200);for(let i=0;i<5;i++){ctx.fillRect(X.taq-48,FLOOR-186+i*7,36,3);ctx.fillRect(X.taq+12,FLOOR-186+i*7,36,3)}
+  txt('Taquilla EPI',X.taq,FLOOR-210,'600 13px Inter, Arial','#14302b','center');
+  if(!S.epi.guantes){rr(X.taq-44,FLOOR-120,14,22,4,'#e0b400');rr(X.taq-26,FLOOR-120,14,22,4,'#e0b400')}
+  if(!S.epi.gafas){ctx.strokeStyle='#14302b';ctx.lineWidth=2;ctx.strokeRect(X.taq+8,FLOOR-116,12,8);ctx.strokeRect(X.taq+24,FLOOR-116,12,8)}
+  if(!S.epi.botas){rr(X.taq-40,FLOOR-30,22,26,3,'#5b3a24');rr(X.taq+16,FLOOR-30,22,26,3,'#5b3a24')}
+  rr(X.taq+64,FLOOR-80,30,8,2,'#c9ced1');if(S.joyas){ctx.strokeStyle='#d4af37';ctx.lineWidth=2;ctx.beginPath();ctx.arc(X.taq+72,FLOOR-84,3,0,7);ctx.stroke();rr(X.taq+78,FLOOR-88,10,6,2,'#333')}
+  rr(X.tab-22,FLOOR-170,44,32,4,'#14302b');rr(X.tab-18,FLOOR-166,36,24,2,S.mi===0&&S.si===1?'#7fd1c0':'#2f6f9f');txt('Euskadi',X.tab,FLOOR-176,'600 10px Inter, Arial','#14302b','center');
+  // extintores
+  rr(X.ext-18,FLOOR-80,14,48,5,'#c8352a');rr(X.ext+2,FLOOR-80,14,48,5,'#2f6f9f');ctx.fillStyle='#14302b';ctx.fillRect(X.ext-14,FLOOR-88,6,8);ctx.fillRect(X.ext+6,FLOOR-88,6,8);
+  txt('CO₂ · LITIO',X.ext,FLOOR-96,'600 10px Inter, Arial','#14302b','center');
+  // cuadro general
+  rr(X.cuadro-50,FLOOR-300,100,190,4,'#d5d9d6');ctx.strokeStyle='#8a8f93';ctx.lineWidth=2;ctx.strokeRect(X.cuadro-50,FLOOR-300,100,190);
+  if(!S.cuadroCerrado&&S.mi===7){for(let r=0;r<3;r++)for(let c=0;c<5;c++)rr(X.cuadro-42+c*17,FLOOR-286+r*48,13,34,2,S.diff&&r===0&&c===0?'#c8352a':'#f4f4f0')}
+  else{ctx.fillStyle='#bfc4c1';ctx.fillRect(X.cuadro-44,FLOOR-294,88,178)}
+  rr(X.cuadro-14,FLOOR-262,28,24,2,'#ffd23f');txt('⚡',X.cuadro-6,FLOOR-244,'700 14px Arial','#14302b');txt('CUADRO GENERAL',X.cuadro,FLOOR-308,'600 11px Inter, Arial','#14302b','center');
+  // controlador
+  rr(X.ctl-60,FLOOR-320,120,84,6,'#22292c');rr(X.ctl-54,FLOOR-314,108,72,3,'#0f2f2a');
+  const al=S.mi<=1?['#c8352a','#e39b2f','#c8352a']:[S.acDone?'#2f9e64':'#c8352a',S.codigo?'#2f9e64':'#e39b2f',S.fuse?'#2f9e64':'#c8352a'];
+  al.forEach((c,i)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(X.ctl-40,FLOOR-298+i*20,5,0,7);ctx.fill();ctx.fillStyle='#7fd1c0';ctx.fillRect(X.ctl-30,FLOOR-301+i*20,60+(i*13)%30,5)});
+  txt('CONTROLADOR',X.ctl,FLOOR-328,'600 11px Inter, Arial','#14302b','center');rr(X.ctl-6,FLOOR-236,12,90,2,'#8a9296');
+  // aire acondicionado
+  rr(X.ac-70,CEIL+70,140,48,8,'#f2f2ee');ctx.strokeStyle='#b8bbb6';ctx.lineWidth=2;ctx.strokeRect(X.ac-70,CEIL+70,140,48);
+  ctx.fillStyle=`rgba(150,120,80,${.75*(1-S.acClean)})`;ctx.fillRect(X.ac-62,CEIL+78,124,20);
+  for(let i=0;i<6;i++){ctx.fillStyle='#c9ccc7';ctx.fillRect(X.ac-60,CEIL+104+i*2,120,1)}
+  if(S.acDone){ctx.strokeStyle='rgba(120,190,230,.6)';ctx.lineWidth=2;for(let i=0;i<4;i++){const y=CEIL+130+((performance.now()/20+i*20)%60);ctx.beginPath();ctx.moveTo(X.ac-50+i*30,y);ctx.lineTo(X.ac-44+i*30,y+12);ctx.stroke()}}
+  if(S.acClean>0&&S.acClean<1){rr(X.ac-60,CEIL+56,120*S.acClean,6,3,'#1f6e63')}
+  txt('AIRE ACONDICIONADO',X.ac,CEIL+62,'600 10px Inter, Arial','#14302b','center');
+  // termómetro de pared
+  rr(X.ac-29,FLOOR-270,58,30,4,'#14302b');txt(S.temp.toFixed(1).replace('.',',')+'°',X.ac,FLOOR-249,'700 15px Inter, Arial',S.temp>=33?'#ff8a7a':S.temp>=30?'#ffd27a':'#7fd1c0','center');
+  // inversores FV
+  X.inv.forEach((x,i)=>{rr(x-38,FLOOR-330,76,130,6,'#e9ece9');ctx.strokeStyle='#a9aeaa';ctx.lineWidth=2;ctx.strokeRect(x-38,FLOOR-330,76,130);
+    rr(x-24,FLOOR-318,48,20,2,i===1&&!S.codigo?'#e39b2f':'#1f6e63');for(let k=0;k<5;k++){ctx.fillStyle='#9aa09c';ctx.fillRect(x-28,FLOOR-288+k*12,56,5)}
+    ctx.fillStyle=`rgba(140,110,70,${.8*(1-S.grill[i])})`;ctx.fillRect(x-30,FLOOR-290,60,60);
+    if(S.grill[i]>0&&S.grill[i]<1)rr(x-30,FLOOR-344,60*S.grill[i],6,3,'#1f6e63');
+    ctx.fillStyle='#14302b';ctx.fillRect(x-14,FLOOR-200,6,200-0);ctx.fillRect(x+8,FLOOR-200,6,200);
+    txt(`INV FV ${i+1}`,x,FLOOR-212,'600 10px Inter, Arial','#14302b','center')});
+  txt('INVERSORES FOTOVOLTAICOS',X.inv[1],FLOOR-350,'700 12px Inter, Arial','#14302b','center');
+  // inversores-cargadores
+  X.ivb.forEach((x,i)=>{rr(x-36,FLOOR-310,72,150,6,'#2d3e45');rr(x-22,FLOOR-296,44,18,2,'#0f2f2a');ctx.fillStyle='#2f9e64';ctx.beginPath();ctx.arc(x-14,FLOOR-270,4,0,7);ctx.fill();ctx.beginPath();ctx.arc(x,FLOOR-270,4,0,7);ctx.fill();
+    txt(['L1 52A','L2 18A','L3 20A'][i],x,FLOOR-283,'700 10px Inter, Arial',i===0&&S.ivbSeen.has(0)?'#ffb070':'#7fd1c0','center');for(let k=0;k<4;k++){ctx.fillStyle='#3e525a';ctx.fillRect(x-26,FLOOR-250+k*12,52,5)}
+    ctx.fillStyle='#14302b';ctx.fillRect(x-12,FLOOR-160,6,160);ctx.fillRect(x+6,FLOOR-160,6,160);txt(`INV-CARG ${i+1}`,x,FLOOR-318,'600 10px Inter, Arial','#14302b','center')});
+  // barras de continua e interruptor
+  rr(X.barras-60,FLOOR-330,120,220,4,'#d5d9d6');ctx.strokeStyle='#8a8f93';ctx.lineWidth=2;ctx.strokeRect(X.barras-60,FLOOR-330,120,220);
+  ctx.fillStyle=S.cut?'#b87333':'#c8352a';ctx.fillRect(X.barras-50,FLOOR-300,100,10);ctx.fillStyle='#1d1d1d';ctx.fillRect(X.barras-50,FLOOR-270,100,10);
+  for(let k=0;k<4;k++){rr(X.barras-44+k*25,FLOOR-250,14,34,2,k===2&&!S.fuse?'#5a4a3a':'#f0e8d0');if(k===2&&!S.fuse){ctx.strokeStyle='#c8352a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X.barras-42+k*25,FLOOR-246);ctx.lineTo(X.barras-32+k*25,FLOOR-222);ctx.stroke()}}
+  if(S.prot&&!S.closed){ctx.fillStyle='rgba(224,180,0,.55)';ctx.fillRect(X.barras-56,FLOOR-306,112,24);txt('PANTALLA AISLANTE',X.barras,FLOOR-290,'700 9px Inter, Arial','#14302b','center')}
+  if(S.verif&&!S.closed){rr(X.barras+20,FLOOR-200,24,40,4,'#e0b400');txt('0 V',X.barras+32,FLOOR-176,'700 10px Inter, Arial','#14302b','center')}
+  txt('BARRAS DE CONTINUA',X.barras,FLOOR-338,'700 11px Inter, Arial','#14302b','center');
+  rr(X.inter-20,FLOOR-280,40,70,4,'#2d3e45');ctx.save();ctx.translate(X.inter,FLOOR-245);ctx.rotate(S.cut?-.9:0);rr(-5,-26,10,30,3,'#c8352a');ctx.restore();
+  if(S.lock){ctx.strokeStyle='#e0b400';ctx.lineWidth=3;ctx.beginPath();ctx.arc(X.inter+14,FLOOR-222,6,Math.PI,0);ctx.stroke();rr(X.inter+6,FLOOR-222,16,14,2,'#e0b400');rr(X.inter-34,FLOOR-206,40,20,2,'#c8352a');txt('NO CONECTAR',X.inter-14,FLOOR-193,'700 6px Inter, Arial','#fff','center')}
+  txt('INT. BATERÍAS',X.inter,FLOOR-288,'600 10px Inter, Arial','#14302b','center');
+  // armarios de baterías
+  X.bat.forEach((x,i)=>{rr(x-46,FLOOR-280,92,280,4,'#3b4a52');ctx.strokeStyle='#2a363c';ctx.lineWidth=2;ctx.strokeRect(x-46,FLOOR-280,92,280);
+    for(let k=0;k<6;k++){rr(x-38,FLOOR-262+k*42,76,34,3,'#20303a');ctx.fillStyle='#c8352a';ctx.fillRect(x-30,FLOOR-256+k*42,8,6);ctx.fillStyle='#1d1d1d';ctx.fillRect(x+22,FLOOR-256+k*42,8,6);
+      if(i===2&&k===1&&!S.tapa){ctx.fillStyle='#d4af37';ctx.fillRect(x-31,FLOOR-257+k*42,10,8)}}
+    rr(x-18,FLOOR-298,36,14,2,'#0f2f2a');txt(S.bms.has(i)?[81,80,78,79][i]+'%':'BMS',x,FLOOR-288,'700 9px Inter, Arial','#7fd1c0','center');txt(`ARMARIO ${i+1}`,x,FLOOR-304,'600 10px Inter, Arial','#14302b','center')});
+  txt('BATERÍAS LiFePO₄',X.bat[1]+55,FLOOR-322,'700 12px Inter, Arial','#14302b','center');
+  // calor visual
+  if(S.temp>32){ctx.fillStyle=`rgba(255,120,60,${Math.min(.14,(S.temp-32)*.04)})`;ctx.fillRect(cam,0,viewW,H)}
+}
+function worker(){const x=S.x,y=FLOOR,f=S.face,w=Math.sin(S.walk);
+  ctx.save();ctx.translate(x,y);ctx.scale(f,1);
+  ctx.fillStyle='#33414a';ctx.save();ctx.translate(-5,-30);ctx.rotate(w*.45);ctx.fillRect(-4,0,9,30);ctx.restore();ctx.save();ctx.translate(5,-30);ctx.rotate(-w*.45);ctx.fillRect(-4,0,9,30);ctx.restore();
+  if(S.epi.botas){rr(-12,-6,13,7,2,'#5b3a24');rr(1,-6,13,7,2,'#5b3a24')}
+  rr(-13,-64,26,36,8,'#2f6f9f');
+  ctx.save();ctx.translate(2,-60);ctx.rotate(keys.has('E')?-1.4:-w*.5);ctx.fillStyle='#2f6f9f';ctx.fillRect(-4,0,8,24);ctx.fillStyle=S.epi.guantes?'#e0b400':'#c98a5e';ctx.beginPath();ctx.arc(0,26,5.5,0,7);ctx.fill();ctx.restore();
+  ctx.fillStyle='#c98a5e';ctx.beginPath();ctx.arc(0,-76,11,0,7);ctx.fill();ctx.fillStyle='#2b211b';ctx.beginPath();ctx.arc(0,-80,11,Math.PI,0);ctx.fill();
+  if(S.epi.gafas){ctx.fillStyle='rgba(180,220,240,.85)';ctx.fillRect(1,-81,11,6);ctx.strokeStyle='#14302b';ctx.lineWidth=1.5;ctx.strokeRect(1,-81,11,6)}else{ctx.fillStyle='#14302b';ctx.fillRect(4,-79,3,3)}
+  if(!S.joyas&&!S.epi.guantes){ctx.fillStyle='#d4af37';ctx.fillRect(-6,-40,6,3)}
+  ctx.restore()}
+function hints(){const show=(x,y,t)=>{ctx.font='600 13px Inter, Arial';const w=ctx.measureText(t).width+16;rr(x-w/2,y-22,w,22,6,'rgba(20,48,43,.88)');ctx.fillStyle='#fffdf7';ctx.fillText(t,x-w/2+8,y-6)};
+  if(!S.run)return;
+  if(near(X.puerta,46)&&isStep(0,0))show(DOOR-34,FLOOR-280,'E · Leer el aviso');
+  if(near(X.tab,34)&&isStep(0,1))show(X.tab,FLOOR-190,'E · Avisar a Euskadi');
+  if(near(X.taq,60)&&S.mi===0&&(S.si===2||S.si===3))show(X.taq,FLOOR-232,S.joyas?'E · Ponerte el EPI':'E · Quitarte reloj y anillo');
+  if(near(X.ext,36)&&isStep(0,4))show(X.ext,FLOOR-112,'E · Revisar el extintor');
+  if(!inside())return;
+  if(near(X.cuadro,50)&&S.mi===7&&S.si<2)show(X.cuadro,FLOOR-330,S.si===0?'E · Probar diferenciales':'E · Cerrar el cuadro');
+  if(near(X.ctl,50)&&(isStep(1,0)||isStep(7,2)))show(X.ctl,FLOOR-350,isStep(1,0)?'E · Leer las alarmas':'E · Enviar el registro');
+  if(near(X.ac,60)&&isStep(2,0))show(X.ac,CEIL+40,'Mantén E · Limpiar el filtro');
+  X.inv.forEach((x,i)=>{if(near(x,40)){if(isStep(4,0)&&S.grill[i]<1)show(x,FLOOR-360,'Mantén E · Limpiar');if(isStep(4,1)&&i===1)show(x,FLOOR-360,'E · Leer el código')}});
+  X.ivb.forEach((x,i)=>{if(near(x,40)&&isStep(5,0)&&!S.ivbSeen.has(i))show(x,FLOOR-340,'E · Revisar')});
+  if(near(X.inter,36)&&S.mi===6&&[0,1,5].includes(S.si))show(X.inter,FLOOR-310,['E · Abrir el interruptor','E · Candado y etiqueta','','','','E · Retirar candado y cerrar'][S.si]);
+  if(near(X.barras,50)&&S.mi===6&&[2,3,4].includes(S.si))show(X.barras,FLOOR-360,['','','E · Verificar tensión','E · Poner la pantalla aislante','E · Cambiar el fusible'][S.si]);
+  X.bat.forEach((x,i)=>{if(near(x,46)){if(isStep(3,0)&&!S.bms.has(i))show(x,FLOOR-320,'E · Ver el BMS');if(isStep(3,1)&&i===2)show(x,FLOOR-320,'E · Colocar la tapa')}})}
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);
+  const cam=Math.max(0,Math.min(WORLD-viewW,S.x-viewW*.42));const sh=shake>0?(Math.random()-.5)*8:0;
+  ctx.setTransform(scale,0,0,scale,(-cam+sh)*scale,0);ctx.fillStyle='#14302b';ctx.fillRect(cam,0,viewW,H);room(cam);worker();hints();
+  requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+// ---------- Inicio, final y ranking ----------
+const RK='ekibizi-sala-ranking';
+function getRank(){try{return JSON.parse(localStorage.getItem(RK)||'[]')}catch(e){return[]}}
+function rankHTML(r){if(!r.length)return'';return `<p style="margin-top:14px;font-weight:600">Mejores turnos en este ordenador</p><table class="sum">${r.slice(0,5).map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.n)}</td><td>${x.s} puntos</td><td>${x.t}</td></tr>`).join('')}</table>`}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('rank0').innerHTML=rankHTML(getRank());
+$('startBtn').onclick=()=>{S.who=$('who').value.trim()||'Sin nombre';$('startM').hidden=true;S.run=true;S.t0=Date.now();hud();toast('Empieza por el aviso de la puerta de la sala (E).','info','Misión 1: Antes de entrar');beep(520,.1)};
+$('who').addEventListener('keydown',e=>{if(e.key==='Enter')$('startBtn').click()});
+function finish(){S.run=false;const s=Math.floor((Date.now()-S.t0)/1000),tt=Math.floor(s/60)+' min '+(s%60)+' s';
+  const nota=S.score>=90?'Excelente':S.score>=70?'Bien':S.score>=50?'Suficiente: repasa los fallos':'Hay que repetir el turno';
+  const r=getRank();r.push({n:S.who,s:S.score,t:tt,sec:s});r.sort((a,b)=>b.s-a.s||a.sec-b.sec);try{localStorage.setItem(RK,JSON.stringify(r.slice(0,20)))}catch(e){}
+  const txt2=[`Ekibizi · Turno en la sala técnica`,`Alumno/grupo: ${S.who}`,`Puntuación: ${S.score}/100 (${nota})`,`Tiempo: ${tt} · Temperatura final de la sala: ${S.temp.toFixed(1)} °C`,`Fallos de seguridad: ${S.errors.length}`,...S.errors.map(e=>'  - '+e),`Respuestas incorrectas: ${S.wrong.length}`,...S.wrong.map(e=>'  - '+e)].join('\n');
+  $('endBox').innerHTML=`<h2>Turno terminado</h2><p>${esc(S.who)}</p><div class="big">${S.score}<span style="font-size:22px;color:var(--muted)">/100</span></div><p style="margin-top:6px"><b>${nota}</b> · ${tt}</p>
+  <table class="sum"><tr><th>Fallos de seguridad</th><td>${S.errors.length?S.errors.map(e=>'• '+esc(e)).join('<br>'):'Ninguno'}</td></tr><tr><th>Respuestas incorrectas</th><td>${S.wrong.length?S.wrong.map(e=>'• '+esc(e)).join('<br>'):'Ninguna'}</td></tr></table>
+  <pre id="sumtxt" tabindex="0">${esc(txt2)}</pre><button class="primary" id="cp">Copiar resumen</button> <button class="ghost" id="again">Jugar otra vez</button> <span id="cpm" role="status" style="font-size:14px"></span>${rankHTML(r)}`;
+  $('endM').hidden=false;beep(880,.3);
+  $('cp').onclick=()=>{const ok=()=>$('cpm').textContent='Copiado.',sel=()=>{const g=document.createRange();g.selectNodeContents($('sumtxt'));const z=getSelection();z.removeAllRanges();z.addRange(g);$('cpm').textContent='Seleccionado: pulsa Ctrl+C.'};try{navigator.clipboard.writeText(txt2).then(ok,sel)}catch(e){sel()}};
+  $('again').onclick=()=>location.reload()}
+window.__g={S,use,keys,step,Q,X};
+}
+</script>
+</body></html>

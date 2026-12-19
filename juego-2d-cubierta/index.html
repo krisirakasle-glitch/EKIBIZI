@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ekibizi: turno completo en la cubierta</title>
+<meta name="claude:search" content="Videojuego 2D de lado para practicar el mantenimiento seguro de una instalación fotovoltaica en la cubierta de un hospital. Ocho misiones: equipo de protección, acceso por escalera y línea de vida, inspección visual con claraboya protegida, limpieza tras el harmatán, conexión de conectores MC4, pararrayos y bajante, bajada segura y caja de string con registro. Puntuación, preguntas y ranking.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* Una sola apariencia: escena de amanecer en Lunsar con paneles de obra claros encima */
+:root{color-scheme:light;--panel:#fffdf7;--ink:#14302b;--muted:#4f625c;--line:#dcd5c3;--teal:#1f6e63;--onteal:#f6f3ea;--amber:#e39b2f;--warn:#a35f00;--okbg:#dcefe8;--bad:#9b2c1f;--badbg:#f8ddd8}
+*{box-sizing:border-box;min-width:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html,body{height:100%;margin:0}
+body{background:#1a1f1d;color:var(--ink);font:15px/1.45 Inter,Arial,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--panel);z-index:10}
+h1,h2,h3{font-family:"Space Grotesk",Arial,sans-serif;margin:0;text-wrap:balance}
+button{font:600 14px Inter,Arial,sans-serif;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+#game{position:fixed;inset:0;display:block;width:100%;height:100%}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.28)}
+#hud{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));display:flex;gap:10px;align-items:flex-start;pointer-events:none;z-index:4}
+#mis{width:min(320px,48vw);padding:12px 14px;pointer-events:auto}
+#mis .eb{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--warn)}
+#mis h2{font-size:18px;margin:2px 0 6px}
+#mis ol{margin:0;padding-left:18px;font-size:14px}
+#mis li{color:var(--muted);margin:2px 0}
+#mis li.cur{color:var(--ink);font-weight:600}
+#mis li.done{color:var(--teal)}
+#mis li.done::after{content:" — hecho";font-weight:400;font-size:12px}
+#stats{margin-left:auto;padding:8px 12px;display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);pointer-events:auto;align-items:center}
+#stats b{color:var(--ink);font-variant-numeric:tabular-nums;font-size:15px}
+.pill{border-radius:999px;padding:2px 10px;font-weight:600;font-size:12px}
+.on{background:var(--okbg);color:var(--teal)}.off{background:var(--badbg);color:var(--bad)}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);max-width:min(460px,calc(100% - 24px));padding:10px 14px;z-index:6;font-size:14px;display:none}
+#toast.ok{border-left:6px solid var(--teal)}#toast.bad{border-left:6px solid var(--bad);background:var(--badbg)}#toast.info{border-left:6px solid var(--amber)}
+#toast b{display:block;font-size:13px}
+#pad{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;padding:10px max(12px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));pointer-events:none;z-index:4}
+#pad .grp{display:flex;gap:8px;pointer-events:auto;flex-wrap:wrap;align-items:flex-end}
+#pad button{min-width:56px;min-height:52px;border:0;border-radius:14px;background:rgba(255,253,247,.92);color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.35);font-size:15px;padding:0 14px}
+#pad button.act{background:var(--amber)}
+#pad button.hk{background:var(--teal);color:var(--onteal)}
+#pad .keys{color:#f6f3ea;font-size:12px;text-shadow:0 1px 2px #000;align-self:center;margin-right:6px;max-width:220px}
+.modal{position:fixed;inset:0;background:rgba(10,20,18,.6);display:grid;place-items:center;z-index:8;padding:16px}
+.modal[hidden]{display:none!important}
+.modal .box{width:min(560px,100%);max-height:calc(100% - 20px);overflow:auto;padding:22px}
+.modal h2{font-size:22px;margin-bottom:8px}
+.modal p{margin:0 0 10px}
+.opts{display:grid;gap:8px;margin-top:12px}
+.opts button{text-align:left;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:12px 14px;font-weight:500;line-height:1.35}
+.fb{margin-top:12px;padding:10px 12px;border-radius:8px;font-size:14px}.fb.ok{background:var(--okbg)}.fb.bad{background:var(--badbg)}
+.primary{border:0;background:var(--teal);color:var(--onteal);border-radius:10px;padding:0 18px;min-height:44px;margin-top:12px}
+.ghost{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:0 16px;min-height:44px;margin-top:12px}
+label{font-weight:600;font-size:14px}
+input[type=text]{width:100%;font:16px Inter,Arial,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-top:4px}
+.legend{display:grid;gap:5px;font-size:14px;margin:10px 0;padding:10px 12px;background:#f1ede0;border-radius:8px}
+kbd{font:600 12px Inter,Arial,sans-serif;background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px}
+.big{font:700 46px/1 "Space Grotesk",Arial,sans-serif;color:var(--teal)}
+table.sum{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+table.sum td,table.sum th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
+pre#sumtxt{white-space:pre-wrap;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;background:#f1ede0;padding:10px;border-radius:8px;max-height:150px;overflow:auto;user-select:text;-webkit-user-select:text}
+@media (max-width:640px){#stats{font-size:12px;gap:8px}#mis{width:56vw}#mis ol{font-size:13px}#pad .keys{display:none}}
+</style></head><body>
+<canvas id="game" aria-label="Escena del juego: vestuario, escalera y cubierta del hospital con módulos solares"></canvas>
+<div id="hud">
+  <div id="mis" class="panel" aria-live="polite"></div>
+  <div id="stats" class="panel">
+    <span>Hora <b id="clock">7:10</b></span>
+    <span>Puntos <b id="score">100</b></span>
+    <span>Tiempo <b id="time">0:00</b></span>
+    <span id="hook" class="pill off">sin enganchar</span>
+  </div>
+</div>
+<div id="toast" class="panel" role="status"></div>
+<div id="pad">
+  <div class="grp">
+    <button id="bL" aria-label="Izquierda">◀</button><button id="bR" aria-label="Derecha">▶</button>
+    <button id="bU" aria-label="Subir">▲</button><button id="bD" aria-label="Bajar">▼</button>
+  </div>
+  <div class="grp">
+    <span class="keys">Teclado: flechas para moverte, <kbd>E</kbd> usar, <kbd>Q</kbd> desengancharte</span>
+    <button id="bQ" class="hk">Desengancharme</button>
+    <button id="bE" class="act">Usar</button>
+  </div>
+</div>
+
+<div class="modal" id="startM">
+  <div class="box panel">
+    <h2>Turno completo en la cubierta</h2>
+    <p>Son las 7:10 en el Hospital San Juan de Dios de Lunsar. Después de una semana de harmatán, los módulos de la cubierta están cubiertos de polvo y producen menos. Tu turno completo tiene <b>8 misiones</b>: equiparte, subir y engancharte, inspeccionar, limpiar <b>antes de las 10:00</b> (cuando el vidrio ya está caliente), conectar los MC4, revisar el pararrayos, bajar con seguridad y revisar la caja de string.</p>
+    <div class="legend">
+      <span><kbd>◀</kbd> <kbd>▶</kbd> caminar · <kbd>▲</kbd> <kbd>▼</kbd> subir y bajar la escalera</span>
+      <span><kbd>E</kbd> usar o coger lo que tienes delante (en limpieza, mantenlo pulsado)</span>
+      <span><kbd>Q</kbd> desengancharte de la línea de vida</span>
+      <span>En pantallas táctiles tienes los mismos botones abajo.</span>
+    </div>
+    <p style="font-size:14px">Fallo de seguridad: −10 puntos. Respuesta incorrecta: −5 puntos.</p>
+    <label for="who">Nombre o grupo</label>
+    <input type="text" id="who" placeholder="Por ejemplo: Ane" autocomplete="off">
+    <button class="primary" id="startBtn">Empezar el turno</button>
+    <div id="rank0"></div>
+  </div>
+</div>
+<div class="modal" id="qM" hidden><div class="box panel" id="qBox"></div></div>
+<div class="modal" id="endM" hidden><div class="box panel" id="endBox"></div></div>
+
+<script>
+{
+"use strict";
+const $=id=>document.getElementById(id);
+const cv=$('game'),ctx=cv.getContext('2d');
+// ---------- Mundo (unidades lógicas; alto 640) ----------
+const H=640,GROUND=560,ROOF=262,WORLD=2600;
+const LADDER={x0:652,x1:692},BUILD={x0:700,x1:2500};
+const PLAT={x0:700,x1:800},ANCHOR=760,LIFE_Y=150,LIFE_X0=760,LIFE_X1=2460;
+const SKY={x0:1180,x1:1250}; // claraboya
+const PANELS=[];for(let i=0;i<14;i++)PANELS.push({x:900+i*108,w:100,dust:i>=6,clean:0});
+const TOOLBOX=1500,MC4X=2330,PARR=2440,CAJA=900,MESA=1060;
+PANELS[1].def='rotura';PANELS[4].def='sombra';PANELS[11].def='grapa';
+const DEFTXT={rotura:'Vidrio roto: hay que sustituir el módulo.',sombra:'Sombra nueva de una antena: anotar para moverla.',grapa:'Grapa suelta: reapretar al par indicado.'};
+const items={tablon:{x:400,y:GROUND,lv:0},casco:{x:170,y:GROUND,lv:0},guantes:{x:220,y:GROUND,lv:0},azul:{x:275,y:GROUND,lv:0},naranja:{x:330,y:GROUND,lv:0},
+  ancla:{x:ANCHOR,y:ROOF,lv:1},pertiga:{x:TOOLBOX,y:ROOF,lv:1}};
+// ---------- Estado ----------
+const S={who:'',run:false,t0:0,score:100,errors:[],wrong:[],log:[],
+  x:540,y:GROUND,vy:0,face:1,lv:0,climb:false,jump:false,walk:0,
+  epi:{casco:false,guantes:false,arnes:false},parte:false,revisado:false,azulFuera:false,hooked:false,pertiga:false,found:new Set(),mc4:false,secc:false,logged:false,
+  mi:0,si:0,clock:7*60+10,hot:false,falling:0,climbQ:false,cleanQ:false,blockT:0,eHold:0};
+const MIS=[
+ {t:'Equipo de protección',s:['Consulta el parte del día en el tablón','Ponte el casco','Ponte los guantes','Revisa el arnés azul','Ponte un arnés en buen estado']},
+ {t:'Acceso a la cubierta',s:['Ve a la escalera y sube (▲)','Engánchate al anclaje de la línea de vida (E)']},
+ {t:'Inspección visual',s:['Tapa la claraboya con la rejilla de protección (E)','Encuentra los 3 módulos con defectos (E junto al módulo)','Responde: cómo llegar a la grapa suelta']},
+ {t:'Limpieza tras el harmatán',s:['Coge la pértiga en la caja de herramientas (E)','Limpia los 8 módulos sucios antes de las 10:00 (mantén E)']},
+ {t:'Conexión de cables',s:['Ve al final de la fila de módulos','Conecta los MC4 con la polaridad correcta (E)','Comprueba que la conexión ha quedado bien (E)']},
+ {t:'Pararrayos y bajante',s:['Revisa la punta del pararrayos (E)','Revisa la bajante hasta el alero (E)']},
+ {t:'Bajada segura',s:['Deja la pértiga en la caja de herramientas (E)','Vuelve a la plataforma de acceso','Desengánchate en la zona segura (Q)','Baja por la escalera (▼)']},
+ {t:'Caja de string y registro',s:['Ve a la caja de string, a la derecha de la escalera','Abre el seccionador de continua (E)','Revisa los indicadores de los protectores (E)','Anota la revisión en la mesa de registro (E)']}
+];
+const isStep=(m,s)=>S.mi===m&&S.si===s;
+// ---------- Preguntas ----------
+const Q={
+ parte:{t:'¿Se puede subir hoy?',p:'Parte del día: sin tormentas previstas, viento de 15 km/h y mucho polvo de harmatán.',o:[['Sí: no hay tormenta y el viento es flojo. El polvo solo obliga a limpiar.',1],['No: con polvo de harmatán no se sube.',0],['Sí, y daría igual que hubiera tormenta si es un momento.',0]],ok:'Lo que impide subir es la tormenta, la chapa mojada o el viento fuerte.',bad:'El polvo no impide subir; una tormenta en la zona sí, aunque sea un momento.'},
+ arnes:{t:'Revisión del arnés',p:'La cinta de la espalda del arnés azul está deshilachada junto a la costura.',o:[['Lo uso: es solo un hilo.',0],['Lo aparto, lo etiqueto como «no usar» y cojo el naranja.',1],['Lo arreglo con cinta americana.',0]],ok:'Un arnés dañado no se usa ni se repara: se retira y se avisa.',bad:'Un arnés dañado puede romperse en una caída. Se retira, se etiqueta y se usa otro.'},
+ subir:{t:'Antes de subir',p:'¿Cómo se sube por la escalera?',o:[['Con tres puntos de apoyo y las manos libres; las herramientas ya están arriba.',1],['Deprisa, para estar menos tiempo en la escalera.',0],['Con la pértiga en una mano para no tener que bajar a por ella.',0]],ok:'Tres puntos de apoyo siempre: dos manos y un pie, o dos pies y una mano.',bad:'En la escalera, tres puntos de apoyo y las manos libres.'},
+ rodilla:{t:'La grapa suelta',p:'La grapa suelta está a un metro de la pasarela. ¿Puedes apoyar la rodilla en el módulo de al lado para llegar?',o:[['Sí, si es solo un momento.',0],['Sí, con una almohadilla en la rodilla.',0],['No. Nunca se pisa ni se apoya peso en un módulo: se llega desde la pasarela o se anota para repararla con medios adecuados.',1]],ok:'Apoyar peso puede romper las células aunque no se vea por fuera.',bad:'Nunca se apoya peso en un módulo: aparecen microrroturas que luego se convierten en puntos calientes.'},
+ limpiar:{t:'¿Cuándo y cómo limpias?',p:'Los módulos del final de la fila están cubiertos de polvo del harmatán.',o:[['Ahora, a primera hora, con los módulos fríos, agua y cepillo suave, desde la pasarela.',1],['A mediodía, con agua fría, porque con el vidrio caliente el polvo sale mejor.',0],['Con agua a presión y un detergente fuerte para acabar antes.',0]],ok:'A primera hora el vidrio está frío y no sufre choque térmico. Y siempre sin pisar los módulos.',bad:'Con el vidrio caliente, el agua fría puede romperlo; la presión y el detergente dañan las juntas y el antirreflejo.'},
+ polaridad:{t:'Conexión de los MC4',p:'Tienes el cable rojo (+) que viene del string y dos conectores: uno con cinta roja (+) y otro con cinta negra (−).',o:[['El rojo del string con el de cinta negra: así se cierra el circuito.',0],['Rojo con rojo (+ con +), y negro con negro (− con −).',1],['Da igual: el inversor corrige la polaridad.',0]],ok:'+ con + y − con −. Una polaridad invertida puede dañar el inversor.',bad:'Siempre + con + y − con −. Invertir la polaridad puede dañar el inversor.'},
+ clic:{t:'¿Cómo compruebas el conector?',p:'Ya has unido los dos conectores MC4.',o:[['Si se ve unido, está bien.',0],['Oigo el clic y tiro suavemente de los dos lados: no debe soltarse.',1],['Lo envuelvo con cinta aislante para que no se suelte.',0]],ok:'Clic y prueba de tirón.',bad:'La cinta no asegura nada. Hay que oír el clic y tirar suavemente para comprobar que está bloqueado.'},
+ bajante:{t:'La bajante está suelta',p:'Cerca del alero se ha soltado una grapa de la bajante y el cable de cobre tiene un hueco: ya no llega continuo hasta tierra.',o:[['Lo dejo: el pararrayos sigue arriba.',0],['Lo anoto, aviso a mantenimiento y a Euskadi, y nadie sube con tormenta hasta repararla.',1],['La sujeto con una brida de plástico y listo.',0]],ok:'Sin bajante continua, el rayo no tiene un camino seguro a tierra.',bad:'Una bajante interrumpida deja el edificio sin protección. Se anota, se avisa y se repara cuanto antes.'},
+ tension:{t:'Seccionador abierto',p:'Has abierto el seccionador de continua de la caja. ¿Siguen en tensión los cables que vienen de los módulos?',o:[['No: con el seccionador abierto ya no hay tensión.',0],['Sí: mientras haya luz, el lado de los módulos sigue en tensión.',1],['Solo si el inversor está encendido.',0]],ok:'Abrir el seccionador no quita la tensión del lado de los módulos.',bad:'Los módulos generan tensión siempre que hay luz. El seccionador solo separa el inversor.'},
+ spd:{t:'Indicador en rojo',p:'Uno de los tres protectores de sobretensiones de la caja tiene el indicador en rojo.',o:[['Es normal después de una tormenta: no hago nada.',0],['Lo anoto, aviso a Euskadi y se cambia el cartucho con el circuito consignado.',1],['Cambio el cartucho en tensión para no cortar la luz.',0]],ok:'Rojo significa que el protector ya ha actuado y no protege.',bad:'El indicador rojo significa que el protector ya no protege. Se cambia el cartucho, siempre sin tensión.'}
+};
+let qOpen=false;
+function ask(key,cb){const q=Q[key];qOpen=true;keys.clear();
+  const box=$('qBox');const opts=q.o.map((o,i)=>({o,i})).sort(()=>Math.random()-.5);
+  box.innerHTML=`<h2>${q.t}</h2><p>${q.p}</p><div class="opts">${opts.map(x=>`<button data-i="${x.i}">${x.o[0]}</button>`).join('')}</div><div id="qfb"></div>`;
+  $('qM').hidden=false;box.querySelector('.opts button').focus();
+  box.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,right=q.o[i][1]===1;
+    box.querySelectorAll('.opts button').forEach(x=>x.disabled=true);
+    if(!right){S.wrong.push(q.t);S.score=Math.max(0,S.score-5);beep(180,.25)}else beep(660,.12);
+    $('qfb').innerHTML=`<div class="fb ${right?'ok':'bad'}"><b>${right?'Correcto.':'Incorrecto (−5).'}</b> ${right?q.ok:q.bad}</div><button class="primary" id="qok">Seguir</button>`;
+    $('qok').focus();$('qok').onclick=()=>{$('qM').hidden=true;qOpen=false;cb&&cb(right);hud()}})}
+// ---------- Mensajes ----------
+let tt=0;
+function toast(m,k='info',title){const t=$('toast');t.className='panel '+k;t.innerHTML=(title?`<b>${title}</b>`:'')+m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',k==='bad'?4800:3200)}
+function fail(m){S.errors.push(m);S.score=Math.max(0,S.score-10);toast(m,'bad','Fallo de seguridad (−10)');beep(140,.35);hud()}
+function next(){S.si++;if(S.si>=MIS[S.mi].s.length){S.mi++;S.si=0;if(S.mi<MIS.length){toast(`Misión ${S.mi+1}: ${MIS[S.mi].t}`,'ok','Misión completada');beep(880,.15)}}
+  if(S.mi>=MIS.length)finish();hud()}
+function hud(){const m=MIS[S.mi];
+  $('mis').innerHTML=m?`<div class="eb">Misión ${S.mi+1} de ${MIS.length}</div><h2>${m.t}</h2><ol>${m.s.map((s,i)=>{let d=s;if(S.mi===3&&i===1)d=`Limpia los 8 módulos sucios antes de las 10:00 (${PANELS.filter(p=>p.dust&&p.clean>=1).length}/8)`;if(S.mi===2&&i===1)d=`Encuentra los 3 módulos con defectos (${S.found.size}/3)`;return `<li class="${i<S.si?'done':i===S.si?'cur':''}">${d}</li>`}).join('')}</ol>`:'<div class="eb">Turno terminado</div><h2>Buen trabajo</h2>';
+  $('score').textContent=S.score;const h=$('hook');h.textContent=S.hooked?'enganchado':'sin enganchar';h.className='pill '+(S.hooked?'on':'off');
+  $('bQ').style.display=S.hooked?'':'none'}
+// ---------- Sonido ----------
+let ac=null;function beep(f,d){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='triangle';g.gain.value=.06;o.connect(g);g.connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.stop(ac.currentTime+d)}catch(e){}}
+// ---------- Acciones ----------
+function near(it,r=34){return S.lv===it.lv&&!S.climb&&Math.abs(S.x-it.x)<r}
+function use(){if(!S.run||qOpen)return;
+  if(S.lv===0){
+    if(near(items.tablon)){if(isStep(0,0)){S.parte=true;ask('parte',()=>next())}else toast('Parte: sin tormentas, viento 15 km/h, harmatán alto.','info');return}
+    for(const k of['casco','guantes']){if(near(items[k],26)){
+      if(!S.parte){toast('Primero consulta el parte del día: ¿se puede subir hoy?','info');return}
+      if(S.epi[k]){toast('Ya lo llevas puesto.','info');return}
+      S.epi[k]=true;beep(520,.1);toast(k==='casco'?'Casco puesto y con el barboquejo ajustado.':'Guantes puestos.','ok');
+      while(S.mi===0&&((S.si===1&&S.epi.casco)||(S.si===2&&S.epi.guantes)))S.si++;hud();return}}
+    if(near(items.azul,26)&&!S.azulFuera){if(!(S.epi.casco&&S.epi.guantes)){toast('Antes, casco y guantes.','info');return}
+      ask('arnes',()=>{S.revisado=true;S.azulFuera=true;if(isStep(0,3))next()});return}
+    if(near(items.naranja,26)){if(S.epi.arnes){toast('Ya lo llevas.','info');return}
+      if(!(S.epi.casco&&S.epi.guantes)){toast('Antes, casco y guantes.','info');return}
+      if(!S.revisado){fail('Te has puesto un arnés sin revisar el equipo asignado. Revísalo siempre antes.');S.revisado=true;S.azulFuera=true;if(isStep(0,3))S.si++}
+      S.epi.arnes=true;beep(520,.1);toast('Arnés puesto, revisado y ajustado.','ok');if(isStep(0,4))next();else hud();return}
+    if(near({x:CAJA,lv:0},40)){
+      if(isStep(7,1)){ask('tension',()=>{S.secc=true;next()});return}
+      if(isStep(7,2)){ask('spd',()=>next());return}
+      toast(S.mi<7?'Caja de string con el seccionador y los protectores. La revisarás al bajar de la cubierta.':'Caja de string revisada.','info');return}
+    if(near({x:MESA,lv:0},40)){
+      if(isStep(7,3)){S.logged=true;beep(700,.12);toast('Revisión anotada: defectos, limpieza, conexión, bajante y protector en rojo. Se envía a Euskadi.','ok');next();return}
+      toast(S.mi<7?'Mesa de registro: aquí se anota todo al terminar.':'Primero revisa la caja de string.','info');return}
+    if(Math.abs(S.x-672)<40)toast('Para subir, colócate en la escalera y pulsa ▲.','info');
+    return}
+  if(S.lv===1){
+    if(near(items.ancla,40)){if(S.hooked){toast('Ya estás enganchado.','info');return}
+      S.hooked=true;beep(700,.12);toast('Mosquetón cerrado y con el seguro puesto. La cuerda te seguirá por la línea de vida.','ok');if(isStep(1,1))next();else hud();return}
+    if(!S.skyCovered&&Math.abs(S.x-(SKY.x0+SKY.x1)/2)<110&&(S.x<SKY.x0||S.x>SKY.x1)){S.skyCovered=true;beep(600,.12);toast('Rejilla colocada sobre la claraboya. Ya puedes pasar por encima.','ok');if(isStep(2,0)){next();if(S.found.size>=3){S.si=2;hud();ask('rodilla',()=>next())}}else hud();return}
+    if(near(items.pertiga,40)){
+      if(isStep(6,0)&&S.pertiga){S.pertiga=false;beep(520,.1);toast('Pértiga guardada. Para bajar, las manos libres.','ok');next();return}
+      if(isStep(3,0)&&!S.pertiga){ask('limpiar',()=>{S.pertiga=true;next()});return}
+      toast(S.mi<3?'Caja de herramientas con la pértiga de limpieza.':'Caja de herramientas.','info');return}
+    if(near({x:MC4X,lv:1},40)){
+      if(isStep(4,1)){ask('polaridad',()=>{S.mc4=true;next()});return}
+      if(isStep(4,2)){ask('clic',()=>next());return}
+      toast(S.mc4?'Conectores MC4 unidos y bloqueados.':'Conectores MC4 del string, sueltos.','info');return}
+    if(near({x:PARR,lv:1},40)){
+      if(isStep(5,0)){beep(600,.1);toast('Punta firme y vertical, sin corrosión.','ok');next();return}
+      if(isStep(5,1)){ask('bajante',()=>{S.bajOk=true;next()});return}
+      toast('Pararrayos y bajante.','info');return}
+    const pn=PANELS.find(p=>Math.abs(S.x-(p.x+p.w/2))<50);
+    if(pn&&S.mi===2){
+      if(pn.def){if(S.found.has(pn.def)){toast('Ese defecto ya está anotado.','info');return}
+        S.found.add(pn.def);beep(700,.1);toast(DEFTXT[pn.def],'ok',`Defecto encontrado (${S.found.size}/3)`);hud();
+        if(S.found.size>=3&&S.si>=1){S.si=2;hud();ask('rodilla',()=>next())}return}
+      toast(pn.dust?'Polvo de harmatán: lo limpiarás en la misión siguiente.':'Este módulo está bien: sin roturas, sombras ni grapas sueltas.','info');return}
+  }}
+function unhook(){if(!S.run||qOpen||!S.hooked)return;
+  if(!(S.x>=PLAT.x0&&S.x<=PLAT.x1)){fail('Te has desenganchado fuera de la zona segura. Solo en la plataforma de acceso.');return}
+  if(!isStep(6,2)){toast('Aún te quedan tareas en la cubierta.','info');return}
+  S.hooked=false;beep(400,.1);toast('Desenganchado en la zona segura. Ya puedes bajar.','ok');next()}
+function jump(){if(!S.run||qOpen||S.climb||S.jump||S.falling>0)return;S.jump=true;S.vy=-330;beep(440,.06)}
+// ---------- Entrada ----------
+const keys=new Set();
+addEventListener('keydown',e=>{if(!$('startM').hidden||!$('endM').hidden)return;if(qOpen)return;
+  const k=e.key;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(k))e.preventDefault();
+  if(k==='e'||k==='E'){if(!e.repeat)use();keys.add('E')}else if(k===' '){}else if(k==='q'||k==='Q'){unhook()}else keys.add(k)});
+addEventListener('keyup',e=>{const k=e.key;keys.delete(k==='e'?'E':k)});
+function hold(btn,key){const on=e=>{e.preventDefault();keys.add(key);if(key==='E')use()},off=e=>{e.preventDefault();keys.delete(key)};
+  btn.addEventListener('pointerdown',on);btn.addEventListener('pointerup',off);btn.addEventListener('pointerleave',off);btn.addEventListener('pointercancel',off)}
+hold($('bL'),'ArrowLeft');hold($('bR'),'ArrowRight');hold($('bU'),'ArrowUp');hold($('bD'),'ArrowDown');hold($('bE'),'E');
+$('bQ').addEventListener('click',unhook);
+// ---------- Física y reglas ----------
+function step(dt){
+  if(!S.run||qOpen)return;
+  // reloj de juego: 1 minuto cada 1,5 s
+  S.clock+=dt/2;const hh=Math.floor(S.clock/60),mm=Math.floor(S.clock%60);$('clock').textContent=hh+':'+String(mm).padStart(2,'0');
+  if(!S.hot&&S.clock>=600){S.hot=true;toast('Son las 10:00: el vidrio ya está caliente. Limpiar ahora con agua puede romperlo por choque térmico.','info','Ojo con la hora')}
+  const s=Math.floor((Date.now()-S.t0)/1000);$('time').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  if(S.blockT>0)S.blockT-=dt;
+  if(S.falling>0){S.falling-=dt;if(S.falling<=0){keys.clear();S.x=SKY.x0-40;S.y=ROOF;toast('La línea de vida te ha sostenido. Antes de pasar, tapa la claraboya con la rejilla (E).','info')}return}
+  const L=keys.has('ArrowLeft'),R=keys.has('ArrowRight'),U=keys.has('ArrowUp'),D=keys.has('ArrowDown');
+  // escalera
+  const atLadder=S.x>LADDER.x0-6&&S.x<LADDER.x1+10;
+  if(!S.climb&&U&&S.lv===0&&atLadder&&!S.jump){
+    if(!(S.epi.casco&&S.epi.guantes&&S.epi.arnes)){if(S.blockT<=0){if(!S.ladderFail){S.ladderFail=true;fail('Has intentado subir sin el equipo completo: casco, guantes y arnés.')}else toast('Sin casco, guantes y arnés no se sube.','info');S.blockT=2}}
+    else if(!S.climbQ){S.climbQ=true;ask('subir',()=>{S.climb=true;S.x=672;if(isStep(1,0)){}})}
+    else{S.climb=true;S.x=672}}
+  if(!S.climb&&D&&S.lv===1&&S.x<PLAT.x0+40){
+    if(S.hooked){if(S.blockT<=0){toast('Desengánchate primero en la plataforma (Q).','info');S.blockT=2}}
+    else if(!isStep(6,3)){toast('Aún te quedan tareas en la cubierta.','info');S.blockT=2}
+    else{S.climb=true;S.x=672;S.lv=0;S.y=ROOF+4}}
+  if(S.climb){S.walk+=dt*(U||D?6:0);
+    if(U)S.y-=150*dt;if(D)S.y+=150*dt;
+    if(S.y<=ROOF){S.y=ROOF;S.climb=false;S.lv=1;S.x=PLAT.x0+30;if(isStep(1,0))next();toast('Estás en la plataforma de acceso. Antes de dar un paso: engánchate (E).','info')}
+    if(D&&S.y>=GROUND){S.y=GROUND;S.climb=false;S.lv=0;S.x=LADDER.x1+20;if(isStep(6,3))next()}
+    if(S.y>GROUND)S.y=GROUND
+    return}
+  // caminar
+  let vx=(R?1:0)-(L?1:0);if(vx)S.face=vx;
+  const sp=200;let nx=S.x+vx*sp*dt;
+  if(S.lv===0){nx=Math.max(40,Math.min(MESA+60,nx))}
+  else{nx=Math.max(PLAT.x0+8,Math.min(BUILD.x1-40,nx));
+    if(!S.hooked&&nx>PLAT.x1&&S.x<=PLAT.x1+1){nx=PLAT.x1-24;if(S.blockT<=0){if(!S.edgeFail){S.edgeFail=true;fail('Has salido de la plataforma sin engancharte a la línea de vida.')}else toast('Sin engancharte no puedes salir de la zona segura.','info');S.blockT=2.5}}
+    if(!S.skyCovered&&S.x<SKY.x0&&nx>=SKY.x0-14&&S.blockT<=0){toast('Delante tienes una claraboya: no aguanta tu peso. Tápala con la rejilla (E).','info');S.blockT=2.5}
+    if(isStep(4,0)&&nx>=MC4X-40)next();
+  }
+  if(vx)S.walk+=dt*10;S.x=nx;
+  // salto
+  if(S.jump){S.vy+=900*dt;S.y+=S.vy*dt;const base=S.lv?ROOF:GROUND;if(S.y>=base){S.y=base;S.jump=false;S.vy=0}}
+  // claraboya
+  if(S.lv===1&&!S.jump&&!S.skyCovered&&S.x>SKY.x0&&S.x<SKY.x1){S.falling=1.4;S.y=ROOF+46;fail('Has pisado una claraboya. La línea de vida te ha salvado: sin ella habrías caído siete metros.')}
+  // limpieza
+  if(S.lv===1&&isStep(3,1)&&keys.has('E')){const p=PANELS.find(p=>p.dust&&p.clean<1&&Math.abs(S.x-(p.x+p.w/2))<54);
+    if(p){p.clean=Math.min(1,p.clean+dt/1.2);if(p.clean>=1){beep(760,.08);if(S.hot&&!S.hotFail){S.hotFail=true;fail('Has limpiado con el vidrio caliente (después de las 10:00). Riesgo de choque térmico.')}
+      const n=PANELS.filter(q=>q.dust&&q.clean>=1).length;if(n>=8){toast('Fila limpia: vuelve a producir como antes del harmatán.','ok');next()}else{toast(`Módulo limpio (${n}/8).`,'ok');hud()}}}}
+  if(S.lv===1&&isStep(6,1)&&S.x<=PLAT.x1)next();
+  if(S.lv===0&&isStep(7,0)&&Math.abs(S.x-CAJA)<60)next();
+}
+// ---------- Dibujo ----------
+let W=0,scale=1,viewW=1000;
+function resize(){const dpr=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;scale=cv.height/H;viewW=cv.width/scale}
+addEventListener('resize',resize);resize();
+function rr(x,y,w,h,r,f){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h);ctx.fillStyle=f;ctx.fill()}
+function sky(cam){const t=Math.min(1,Math.max(0,(S.clock-420)/240));
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,`rgb(${Math.round(110+50*t)},${Math.round(150+40*t)},${Math.round(190+30*t)})`);g.addColorStop(1,`rgb(${Math.round(245-10*t)},${Math.round(200+20*t)},${Math.round(150+50*t)})`);
+  ctx.fillStyle=g;ctx.fillRect(cam,0,viewW,H);
+  const sx=cam+viewW*.15+viewW*.6*t,sy=420-300*t;ctx.fillStyle=S.hot?'#fff1b8':'#ffd27a';ctx.beginPath();ctx.arc(sx,sy,34,0,7);ctx.fill();
+  ctx.fillStyle='rgba(185,149,94,'+(0.18*(1-t)+0.05)+')';ctx.fillRect(cam,0,viewW,H); // calima
+  ctx.fillStyle='#8aa07a';ctx.beginPath();ctx.moveTo(cam,470);for(let x=0;x<=viewW;x+=60)ctx.lineTo(cam+x,450+Math.sin((cam*.3+x)/140)*18);ctx.lineTo(cam+viewW,H);ctx.lineTo(cam,H);ctx.fill()}
+function palm(x){ctx.fillStyle='#6d5a43';ctx.fillRect(x-5,GROUND-150,10,150);ctx.fillStyle='#3f7a3a';for(let i=0;i<6;i++){ctx.save();ctx.translate(x,GROUND-150);ctx.rotate(-1.4+i*.55);rr(0,-6,70,12,6,'#3f7a3a');ctx.restore()}}
+function world(){
+  ctx.fillStyle='#a8673d';ctx.fillRect(0,GROUND,WORLD,H-GROUND);ctx.fillStyle='#93582f';for(let x=0;x<WORLD;x+=46)ctx.fillRect(x,GROUND+18+(x%3)*9,22,4);
+  palm(40);palm(2560);palm(600);
+  // vestuario
+  rr(120,GROUND-170,250,170,6,'#c9cfcc');rr(128,GROUND-162,234,154,4,'#9fa7a3');ctx.fillStyle='#7c8480';ctx.fillRect(128,GROUND-95,234,6);
+  ctx.fillStyle='#14302b';ctx.font='600 15px Inter, Arial';ctx.fillText('Taquilla EPI',190,GROUND-178);
+  if(!S.epi.casco){ctx.fillStyle='#f2c230';ctx.beginPath();ctx.arc(170,GROUND-97,16,Math.PI,0);ctx.fill();ctx.fillRect(150,GROUND-99,40,5)}
+  if(!S.epi.guantes){rr(206,GROUND-112,12,16,4,'#d1462f');rr(222,GROUND-112,12,16,4,'#d1462f')}
+  if(!S.azulFuera)harnessIcon(275,GROUND-150,'#3f5f8a',true);
+  if(!S.epi.arnes)harnessIcon(330,GROUND-150,'#e07b1f',false);
+  // tablón
+  ctx.fillStyle='#5f6366';ctx.fillRect(378,GROUND-120,6,120);ctx.fillRect(420,GROUND-120,6,120);rr(366,GROUND-160,72,50,4,'#fffdf7');ctx.fillStyle='#1f6e63';ctx.fillRect(366,GROUND-160,72,12);
+  ctx.fillStyle='#14302b';ctx.font='600 9px Inter, Arial';ctx.fillText('PARTE',386,GROUND-139);ctx.fillText('Tormentas: no',372,GROUND-127);ctx.fillText('Viento: 15',372,GROUND-117);
+  // edificio
+  ctx.fillStyle='#e8dfc0';ctx.fillRect(BUILD.x0,ROOF,BUILD.x1-BUILD.x0,GROUND-ROOF);
+  ctx.fillStyle='#6b4a3a';for(let x=760;x<BUILD.x1-60;x+=150){ctx.fillRect(x,ROOF+70,60,58);ctx.fillRect(x,ROOF+180,60,58)}
+  rr(1020,ROOF+18,250,34,6,'#fffdf7');ctx.fillStyle='#c8352a';ctx.fillRect(1032,ROOF+26,18,18);ctx.fillStyle='#fffdf7';ctx.fillRect(1038,ROOF+28,6,14);ctx.fillRect(1034,ROOF+32,14,6);
+  ctx.fillStyle='#14302b';ctx.font='700 14px Inter, Arial';ctx.fillText('Hospital San Juan de Dios',1058,ROOF+40);
+  // cubierta y pasarela
+  ctx.fillStyle='#7d3a2c';ctx.beginPath();ctx.moveTo(BUILD.x0-10,ROOF);ctx.lineTo(BUILD.x0+40,LIFE_Y+20);ctx.lineTo(BUILD.x1-40,LIFE_Y+20);ctx.lineTo(BUILD.x1+10,ROOF);ctx.fill();
+  ctx.fillStyle='#8f8f8a';ctx.fillRect(BUILD.x0-10,ROOF,BUILD.x1-BUILD.x0+20,8);
+  ctx.fillStyle='#e0b400';ctx.fillRect(PLAT.x0,ROOF-4,PLAT.x1-PLAT.x0,6);ctx.fillStyle='#14302b';ctx.font='600 11px Inter, Arial';ctx.fillText('ZONA SEGURA',PLAT.x0+6,ROOF+22);
+  // claraboya
+  ctx.fillStyle='rgba(190,225,240,.85)';ctx.fillRect(SKY.x0,ROOF-2,SKY.x1-SKY.x0,10);ctx.strokeStyle='#5d7aa8';ctx.strokeRect(SKY.x0,ROOF-2,SKY.x1-SKY.x0,10);
+  ctx.fillStyle='#a35f00';ctx.font='600 11px Inter, Arial';ctx.fillText('CLARABOYA',SKY.x0-4,ROOF+22);
+  if(S.skyCovered){ctx.strokeStyle='#e0b400';ctx.lineWidth=3;ctx.strokeRect(SKY.x0-6,ROOF-6,SKY.x1-SKY.x0+12,10);for(let x=SKY.x0;x<=SKY.x1;x+=10){ctx.beginPath();ctx.moveTo(x,ROOF-6);ctx.lineTo(x,ROOF+4);ctx.stroke()}}
+  else{ctx.save();ctx.translate(SKY.x0-70,ROOF-2);ctx.rotate(-1.2);ctx.strokeStyle='#e0b400';ctx.lineWidth=3;ctx.strokeRect(0,0,52,10);for(let x=0;x<=52;x+=10){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,10);ctx.stroke()}ctx.restore()}
+  // antena que da sombra al módulo 5
+  ctx.strokeStyle='#5f6366';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(1318,ROOF-60);ctx.lineTo(1318,ROOF-200);ctx.stroke();
+  ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(1300,ROOF-190);ctx.lineTo(1336,ROOF-190);ctx.moveTo(1304,ROOF-175);ctx.lineTo(1332,ROOF-175);ctx.stroke();
+  // módulos
+  for(const p of PANELS){ctx.save();ctx.translate(p.x,ROOF-12);ctx.transform(1,0,-.35,1,0,0);
+    ctx.fillStyle='#9ea7ad';ctx.fillRect(0,-4,p.w,4);ctx.fillStyle='#1f3d63';ctx.fillRect(0,-74,p.w,70);ctx.strokeStyle='#6e8fb8';ctx.lineWidth=1;
+    for(let i=1;i<6;i++){ctx.beginPath();ctx.moveTo(i*p.w/6,-74);ctx.lineTo(i*p.w/6,-4);ctx.stroke()}for(let j=1;j<4;j++){ctx.beginPath();ctx.moveTo(0,-74+j*17.5);ctx.lineTo(p.w,-74+j*17.5);ctx.stroke()}
+    if(p.def==='sombra'){ctx.fillStyle='rgba(10,20,30,.55)';ctx.beginPath();ctx.moveTo(0,-74);ctx.lineTo(34,-74);ctx.lineTo(14,-4);ctx.lineTo(0,-4);ctx.fill()}
+    if(p.def==='rotura'){ctx.strokeStyle='#eef4f8';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(62,-40);ctx.lineTo(40,-70);ctx.moveTo(62,-40);ctx.lineTo(90,-58);ctx.moveTo(62,-40);ctx.lineTo(70,-8);ctx.moveTo(62,-40);ctx.lineTo(30,-28);ctx.moveTo(48,-58);ctx.lineTo(36,-50);ctx.stroke()}
+    if(p.dust){const a=.85*(1-p.clean);ctx.fillStyle=`rgba(190,152,96,${a})`;ctx.fillRect(0,-74,p.w,70);if(p.clean>0&&p.clean<1){ctx.fillStyle='#fffdf7';ctx.fillRect(0,-90,p.w*p.clean,6)}}
+    ctx.restore();ctx.fillStyle='#7c8480';ctx.fillRect(p.x+8,ROOF-14,4,14);ctx.fillRect(p.x+p.w-28,ROOF-14,4,14);
+    if(p.def==='grapa'){ctx.save();ctx.translate(p.x+p.w-14,ROOF-20);ctx.rotate(.7);ctx.fillStyle='#e07b1f';ctx.fillRect(-4,-10,9,18);ctx.restore()}
+    if(p.def&&S.found.has(p.def))tag(p.x+p.w/2-20,ROOF-122,'Anotado')}
+  // caja de herramientas y pértiga
+  rr(TOOLBOX-24,ROOF-26,48,26,4,'#c8352a');ctx.fillStyle='#14302b';ctx.font='600 10px Inter, Arial';ctx.fillText('HERRAMIENTAS',TOOLBOX-38,ROOF+22);
+  if(!S.pertiga){ctx.strokeStyle='#2f6fb3';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(TOOLBOX-20,ROOF-24);ctx.lineTo(TOOLBOX+50,ROOF-90);ctx.stroke();ctx.fillStyle='#e0b400';ctx.fillRect(TOOLBOX+44,ROOF-100,16,12)}
+  // conectores MC4 al final de la fila
+  ctx.lineWidth=3;ctx.strokeStyle='#c8352a';ctx.beginPath();ctx.moveTo(MC4X-22,ROOF-16);ctx.quadraticCurveTo(MC4X-24,ROOF-2,S.mc4?MC4X-6:MC4X-16,ROOF-6);ctx.stroke();
+  ctx.strokeStyle='#1d1d1d';ctx.beginPath();ctx.moveTo(MC4X+22,ROOF-16);ctx.quadraticCurveTo(MC4X+24,ROOF-2,S.mc4?MC4X+6:MC4X+16,ROOF-6);ctx.stroke();
+  if(S.mc4){rr(MC4X-10,ROOF-10,20,8,3,'#2b2b2b');ctx.fillStyle='#c8352a';ctx.fillRect(MC4X-10,ROOF-10,5,8)}
+  else{rr(MC4X-20,ROOF-10,10,8,3,'#2b2b2b');ctx.fillStyle='#c8352a';ctx.fillRect(MC4X-20,ROOF-10,3,8);rr(MC4X+10,ROOF-10,10,8,3,'#2b2b2b')}
+  ctx.fillStyle='#14302b';ctx.font='600 10px Inter, Arial';ctx.fillText('MC4  + / −',MC4X-26,ROOF+22);
+  // pararrayos y bajante (con un hueco junto al alero)
+  ctx.strokeStyle='#8a8f93';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(PARR,LIFE_Y+20);ctx.lineTo(PARR,50);ctx.stroke();
+  ctx.fillStyle='#b87333';ctx.beginPath();ctx.moveTo(PARR-5,52);ctx.lineTo(PARR,30);ctx.lineTo(PARR+5,52);ctx.fill();
+  ctx.strokeStyle='#b87333';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(PARR+2,LIFE_Y+20);ctx.lineTo(2492,ROOF-18);ctx.moveTo(2506,ROOF+8);ctx.lineTo(2506,GROUND);ctx.stroke();
+  ctx.save();ctx.translate(2498,ROOF-6);ctx.rotate(.9);ctx.fillStyle='#e07b1f';ctx.fillRect(-3,-6,6,12);ctx.restore();
+  ctx.fillStyle='#14302b';ctx.font='600 10px Inter, Arial';ctx.fillText('PARARRAYOS',PARR-78,70);
+  if(S.bajOk)tag(2470,ROOF+50,'Anotado');
+  // caja de string en la pared, junto a la escalera
+  ctx.strokeStyle='#5f6366';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(CAJA,ROOF+8);ctx.lineTo(CAJA,GROUND-150);ctx.stroke();
+  rr(CAJA-34,GROUND-152,68,74,5,'#d5d9d6');ctx.strokeStyle='#8a8f93';ctx.lineWidth=2;ctx.strokeRect(CAJA-34,GROUND-152,68,74);
+  for(let i=0;i<3;i++){rr(CAJA-26+i*18,GROUND-140,12,22,2,'#f6f3ea');ctx.fillStyle=(i===2&&S.secc)?'#c8352a':(i===2?'#9aa1a5':'#2f9e64');ctx.fillRect(CAJA-24+i*18,GROUND-136,8,6)}
+  ctx.save();ctx.translate(CAJA,GROUND-100);ctx.rotate(S.secc?-1.57:0);ctx.fillStyle='#c8352a';ctx.fillRect(-4,-14,8,24);ctx.restore();
+  ctx.fillStyle='#14302b';ctx.font='600 10px Inter, Arial';ctx.fillText('CAJA DE STRING',CAJA-40,GROUND-158);
+  // mesa de registro
+  ctx.fillStyle='#8a6a48';ctx.fillRect(MESA-40,GROUND-52,80,8);ctx.fillRect(MESA-34,GROUND-44,6,44);ctx.fillRect(MESA+28,GROUND-44,6,44);
+  rr(MESA-14,GROUND-64,28,14,2,'#fffdf7');ctx.fillStyle='#1f6e63';ctx.fillRect(MESA-4,GROUND-66,8,4);
+  ctx.fillStyle='#14302b';ctx.fillText('REGISTRO',MESA-26,GROUND-74);if(S.logged)tag(MESA-20,GROUND-86,'Anotado');
+  // línea de vida
+  ctx.fillStyle='#e0b400';for(let x=LIFE_X0;x<=LIFE_X1;x+=300)ctx.fillRect(x-3,LIFE_Y,6,40);
+  ctx.strokeStyle='#b9bec2';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(LIFE_X0,LIFE_Y);ctx.lineTo(LIFE_X1,LIFE_Y);ctx.stroke();
+  rr(ANCHOR-34,LIFE_Y+46,70,24,4,'#e0b400');ctx.fillStyle='#14302b';ctx.font='700 11px Inter, Arial';ctx.fillText('ANCLAJE',ANCHOR-26,LIFE_Y+62);
+  // escalera
+  ctx.strokeStyle='#9aa1a5';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(LADDER.x0,GROUND);ctx.lineTo(LADDER.x0,ROOF-20);ctx.moveTo(LADDER.x1,GROUND);ctx.lineTo(LADDER.x1,ROOF-20);ctx.stroke();
+  ctx.lineWidth=3;for(let y=GROUND-14;y>ROOF-10;y-=22){ctx.beginPath();ctx.moveTo(LADDER.x0,y);ctx.lineTo(LADDER.x1,y);ctx.stroke()}
+}
+function tag(x,y,t){ctx.font='600 11px Inter, Arial';const w=ctx.measureText(t).width+12;rr(x,y-14,w,18,5,'#1f6e63');ctx.fillStyle='#f6f3ea';ctx.fillText(t,x+6,y-1)}
+function harnessIcon(x,y,c,frayed){ctx.strokeStyle=c;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x-10,y);ctx.lineTo(x-6,y+50);ctx.moveTo(x+10,y);ctx.lineTo(x+6,y+50);ctx.moveTo(x-12,y+22);ctx.lineTo(x+12,y+22);ctx.stroke();
+  if(frayed){ctx.fillStyle='#ddd1b5';ctx.fillRect(x+4,y+10,8,8);ctx.fillStyle='#c8352a';ctx.fillRect(x-16,y-6,10,8)}}
+function worker(){const x=S.x,y=S.y,f=S.face,w=Math.sin(S.walk)*(S.climb?0:1);
+  ctx.save();ctx.translate(x,y);
+  if(S.climb)ctx.scale(1,1);else ctx.scale(f,1);
+  // piernas
+  ctx.fillStyle='#33414a';ctx.save();ctx.translate(-5,-30);ctx.rotate(w*.45);ctx.fillRect(-4,0,9,30);ctx.restore();ctx.save();ctx.translate(5,-30);ctx.rotate(-w*.45);ctx.fillRect(-4,0,9,30);ctx.restore();
+  // cuerpo
+  rr(-13,-64,26,36,8,'#2f6f9f');
+  if(S.epi.arnes){ctx.strokeStyle='#e07b1f';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-9,-62);ctx.lineTo(-4,-30);ctx.moveTo(9,-62);ctx.lineTo(4,-30);ctx.moveTo(-12,-46);ctx.lineTo(12,-46);ctx.moveTo(-10,-31);ctx.lineTo(10,-31);ctx.stroke();ctx.strokeStyle='#c0c4c6';ctx.lineWidth=2;ctx.beginPath();ctx.arc(-6,-62,4,0,7);ctx.stroke()}
+  // brazo
+  ctx.save();ctx.translate(2,-60);ctx.rotate(S.climb?-2.6+Math.sin(S.walk)*.4:-w*.5);ctx.fillStyle='#2f6f9f';ctx.fillRect(-4,0,8,24);ctx.fillStyle=S.epi.guantes?'#d1462f':'#c98a5e';ctx.beginPath();ctx.arc(0,26,5.5,0,7);ctx.fill();
+  if(S.pertiga&&S.lv===1&&!S.climb){ctx.strokeStyle='#2f6fb3';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,26);ctx.lineTo(0,-70);ctx.stroke();ctx.fillStyle='#e0b400';ctx.fillRect(-8,-82,16,12)}
+  ctx.restore();
+  // cabeza
+  ctx.fillStyle='#c98a5e';ctx.beginPath();ctx.arc(0,-76,11,0,7);ctx.fill();ctx.fillStyle='#14302b';ctx.fillRect(4,-79,3,3);
+  if(S.epi.casco){ctx.fillStyle='#f2c230';ctx.beginPath();ctx.arc(0,-80,13,Math.PI,0);ctx.fill();ctx.fillRect(-15,-81,32,4)}else{ctx.fillStyle='#2b211b';ctx.beginPath();ctx.arc(0,-80,11,Math.PI,0);ctx.fill()}
+  ctx.restore();
+  if(S.hooked){const tx=Math.max(LIFE_X0,Math.min(LIFE_X1,S.x)),bx=S.x-6*S.face,by=S.y-60;
+    ctx.strokeStyle='#e07b1f';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(bx,by);ctx.quadraticCurveTo((bx+tx)/2,(by+LIFE_Y)/2+(S.falling>0?0:18),tx,LIFE_Y+4);ctx.stroke();
+    ctx.strokeStyle='#c0c4c6';ctx.lineWidth=3;ctx.beginPath();ctx.arc(tx,LIFE_Y+4,5,0,7);ctx.stroke()}}
+function hints(){const show=(x,y,t)=>{ctx.font='600 13px Inter, Arial';const w=ctx.measureText(t).width+16;rr(x-w/2,y-22,w,22,6,'rgba(20,48,43,.85)');ctx.fillStyle='#fffdf7';ctx.fillText(t,x-w/2+8,y-6)};
+  if(S.lv===0){if(near(items.tablon))show(items.tablon.x,GROUND-170,'E · Leer el parte');
+    for(const[k,l]of[['casco','E · Casco'],['guantes','E · Guantes'],['azul','E · Revisar arnés azul'],['naranja','E · Arnés naranja']])if(near(items[k],26)&&!(k==='azul'&&S.azulFuera)&&!(k==='naranja'&&S.epi.arnes)&&!(S.epi[k]))show(items[k].x,GROUND-190,l);
+    if(S.x>LADDER.x0-12&&S.x<LADDER.x1+10&&!S.climb)show(672,GROUND-110,'▲ Subir');
+    if(near({x:CAJA,lv:0},40)&&(isStep(7,1)||isStep(7,2)))show(CAJA,GROUND-175,isStep(7,1)?'E · Abrir el seccionador':'E · Revisar los protectores');
+    if(near({x:MESA,lv:0},40)&&isStep(7,3))show(MESA,GROUND-95,'E · Anotar la revisión')}
+  else if(!S.climb){if(near(items.ancla,40)&&!S.hooked)show(ANCHOR,ROOF-100,'E · Engancharte');
+    if(near(items.pertiga,40)&&isStep(3,0))show(TOOLBOX,ROOF-110,'E · Coger la pértiga');
+    if(near(items.pertiga,40)&&isStep(6,0))show(TOOLBOX,ROOF-110,'E · Dejar la pértiga');
+    if(S.mi===2&&S.skyCovered){const p=PANELS.find(p=>Math.abs(S.x-(p.x+p.w/2))<50);if(p&&!near(items.pertiga,40))show(p.x+p.w/2-20,ROOF-110,'E · Inspeccionar módulo')}
+    if(near({x:MC4X,lv:1},40)&&(isStep(4,1)||isStep(4,2)))show(MC4X,ROOF-110,isStep(4,1)?'E · Conectar MC4':'E · Comprobar conexión');
+    if(near({x:PARR,lv:1},40)&&S.mi===5)show(PARR-40,ROOF-110,isStep(5,0)?'E · Revisar la punta':'E · Revisar la bajante');
+    if(S.x<=PLAT.x1&&isStep(6,2))show(750,ROOF-100,'Q · Desengancharte');
+    if(isStep(3,1)){const p=PANELS.find(p=>p.dust&&p.clean<1&&Math.abs(S.x-(p.x+p.w/2))<54);if(p)show(p.x+p.w/2-20,ROOF-110,'Mantén E · Limpiar')}
+    if(S.x<PLAT.x0+40&&isStep(6,3))show(690,ROOF-100,'▼ Bajar');
+    if(!S.skyCovered&&Math.abs(S.x-(SKY.x0+SKY.x1)/2)<110&&(S.x<SKY.x0||S.x>SKY.x1))show((SKY.x0+SKY.x1)/2,ROOF-100,'E · Poner la rejilla')}}
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);
+  const cam=Math.max(0,Math.min(WORLD-viewW,S.x-viewW*.42));
+  ctx.setTransform(scale,0,0,scale,-cam*scale,0);sky(cam);world();worker();hints();
+  requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+// ---------- Inicio, final y ranking ----------
+const RK='ekibizi-juego8-ranking';
+function getRank(){try{return JSON.parse(localStorage.getItem(RK)||'[]')}catch(e){return[]}}
+function rankHTML(r){if(!r.length)return'';return `<p style="margin-top:14px;font-weight:600">Mejores turnos en este ordenador</p><table class="sum">${r.slice(0,5).map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.n)}</td><td>${x.s} puntos</td><td>${x.t}</td></tr>`).join('')}</table>`}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('rank0').innerHTML=rankHTML(getRank());
+$('startBtn').onclick=()=>{S.who=$('who').value.trim()||'Sin nombre';$('startM').hidden=true;S.run=true;S.t0=Date.now();hud();toast('Empieza por el tablón con el parte del día (E).','info','Misión 1: Equipo de protección');beep(520,.1)};
+$('who').addEventListener('keydown',e=>{if(e.key==='Enter')$('startBtn').click()});
+function finish(){S.run=false;const s=Math.floor((Date.now()-S.t0)/1000),tt=Math.floor(s/60)+' min '+(s%60)+' s';
+  const nota=S.score>=90?'Excelente':S.score>=70?'Bien':S.score>=50?'Suficiente: repasa los fallos':'Hay que repetir el turno';
+  const r=getRank();r.push({n:S.who,s:S.score,t:tt,sec:s});r.sort((a,b)=>b.s-a.s||a.sec-b.sec);try{localStorage.setItem(RK,JSON.stringify(r.slice(0,20)))}catch(e){}
+  const hh=Math.floor(S.clock/60),mm=String(Math.floor(S.clock%60)).padStart(2,'0');
+  const txt=[`Ekibizi · Turno completo en la cubierta`,`Alumno/grupo: ${S.who}`,`Puntuación: ${S.score}/100 (${nota})`,`Tiempo: ${tt} · Hora de fin en el juego: ${hh}:${mm}`,`Fallos de seguridad: ${S.errors.length}`,...S.errors.map(e=>'  - '+e),`Respuestas incorrectas: ${S.wrong.length}`,...S.wrong.map(e=>'  - '+e)].join('\n');
+  $('endBox').innerHTML=`<h2>Turno terminado</h2><p>${esc(S.who)}</p><div class="big">${S.score}<span style="font-size:22px;color:var(--muted)">/100</span></div><p style="margin-top:6px"><b>${nota}</b> · ${tt}</p>
+  <table class="sum"><tr><th>Fallos de seguridad</th><td>${S.errors.length?S.errors.map(e=>'• '+esc(e)).join('<br>'):'Ninguno'}</td></tr><tr><th>Respuestas incorrectas</th><td>${S.wrong.length?S.wrong.map(e=>'• '+esc(e)).join('<br>'):'Ninguna'}</td></tr></table>
+  <pre id="sumtxt" tabindex="0">${esc(txt)}</pre><button class="primary" id="cp">Copiar resumen</button> <button class="ghost" id="again">Jugar otra vez</button> <span id="cpm" role="status" style="font-size:14px"></span>${rankHTML(r)}`;
+  $('endM').hidden=false;beep(880,.3);
+  $('cp').onclick=()=>{const ok=()=>$('cpm').textContent='Copiado.',sel=()=>{const g=document.createRange();g.selectNodeContents($('sumtxt'));const z=getSelection();z.removeAllRanges();z.addRange(g);$('cpm').textContent='Seleccionado: pulsa Ctrl+C.'};try{navigator.clipboard.writeText(txt).then(ok,sel)}catch(e){sel()}};
+  $('again').onclick=()=>location.reload()}
+window.__g={S,use,unhook,keys,step,PANELS,Q,items};
+}
+</script>
+</body></html>
